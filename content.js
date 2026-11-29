@@ -63,15 +63,15 @@ window.HUB_CONTENT = {
   ],
   "events": [
     {
-      "start": "2026-12-01T10:00:00-08:00",
-      "day": "01",
+      "start": "2026-12-03T09:45:00-08:00",
+      "day": "03",
       "mon": "DEC",
-      "title": "Getting Started with zipForm & Transact",
-      "meta": "10:00 AM · Zoom · C.A.R.",
+      "title": "STEPS Toward Homeownership",
+      "meta": "9:45 AM · Zoom · C.A.R.",
       "host": "C.A.R.",
       "free": true,
-      "img": "assets/events/zipform-basics.jpg",
-      "href": "https://www.car.org/meetings/calendar?trumbaEmbed=view%3Devent%26eventid%3D195484637"
+      "img": "assets/events/homeownership.jpg",
+      "href": "https://www.car.org/meetings/calendar?trumbaEmbed=view%3Devent%26eventid%3D211689121"
     },
     {
       "start": "2026-12-03T13:00:00-08:00",
