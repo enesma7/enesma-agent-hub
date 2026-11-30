@@ -326,93 +326,93 @@ window.HUB_CONTENT = {
   "holidays": [
     {
       "title": "New Year's Day",
-      "video": "assets/holidays/new-years.mp4?v=8",
-      "poster": "assets/holidays/new-years.jpg?v=8",
-      "img": "assets/holidays/new-years.jpg?v=8"
+      "video": "assets/holidays/new-years.mp4?v=9",
+      "poster": "assets/holidays/new-years.jpg?v=9",
+      "img": "assets/holidays/new-years.jpg?v=9"
     },
     {
       "title": "MLK Day",
-      "video": "assets/holidays/mlk.mp4?v=8",
-      "poster": "assets/holidays/mlk.jpg?v=8",
-      "img": "assets/holidays/mlk.jpg?v=8"
+      "video": "assets/holidays/mlk.mp4?v=9",
+      "poster": "assets/holidays/mlk.jpg?v=9",
+      "img": "assets/holidays/mlk.jpg?v=9"
     },
     {
       "title": "Valentine's Day",
-      "video": "assets/holidays/valentines.mp4?v=8",
-      "poster": "assets/holidays/valentines.jpg?v=8",
-      "img": "assets/holidays/valentines.jpg?v=8"
+      "video": "assets/holidays/valentines.mp4?v=9",
+      "poster": "assets/holidays/valentines.jpg?v=9",
+      "img": "assets/holidays/valentines.jpg?v=9"
     },
     {
       "title": "Presidents' Day",
-      "video": "assets/holidays/presidents.mp4?v=8",
-      "poster": "assets/holidays/presidents.jpg?v=8",
-      "img": "assets/holidays/presidents.jpg?v=8"
+      "video": "assets/holidays/presidents.mp4?v=9",
+      "poster": "assets/holidays/presidents.jpg?v=9",
+      "img": "assets/holidays/presidents.jpg?v=9"
     },
     {
       "title": "Mother's Day",
-      "video": "assets/holidays/mothers.mp4?v=8",
-      "poster": "assets/holidays/mothers.jpg?v=8",
-      "img": "assets/holidays/mothers.jpg?v=8"
+      "video": "assets/holidays/mothers.mp4?v=9",
+      "poster": "assets/holidays/mothers.jpg?v=9",
+      "img": "assets/holidays/mothers.jpg?v=9"
     },
     {
       "title": "Memorial Day",
-      "video": "assets/holidays/memorial.mp4?v=8",
-      "poster": "assets/holidays/memorial.jpg?v=8",
-      "img": "assets/holidays/memorial.jpg?v=8"
+      "video": "assets/holidays/memorial.mp4?v=9",
+      "poster": "assets/holidays/memorial.jpg?v=9",
+      "img": "assets/holidays/memorial.jpg?v=9"
     },
     {
       "title": "Juneteenth",
-      "video": "assets/holidays/juneteenth.mp4?v=8",
-      "poster": "assets/holidays/juneteenth.jpg?v=8",
-      "img": "assets/holidays/juneteenth.jpg?v=8"
+      "video": "assets/holidays/juneteenth.mp4?v=9",
+      "poster": "assets/holidays/juneteenth.jpg?v=9",
+      "img": "assets/holidays/juneteenth.jpg?v=9"
     },
     {
       "title": "Independence Day",
-      "video": "assets/holidays/independence.mp4?v=8",
-      "poster": "assets/holidays/independence.jpg?v=8",
-      "img": "assets/holidays/independence.jpg?v=8"
+      "video": "assets/holidays/independence.mp4?v=9",
+      "poster": "assets/holidays/independence.jpg?v=9",
+      "img": "assets/holidays/independence.jpg?v=9"
     },
     {
       "title": "Labor Day",
-      "video": "assets/holidays/labor.mp4?v=8",
-      "poster": "assets/holidays/labor.jpg?v=8",
-      "img": "assets/holidays/labor.jpg?v=8"
+      "video": "assets/holidays/labor.mp4?v=9",
+      "poster": "assets/holidays/labor.jpg?v=9",
+      "img": "assets/holidays/labor.jpg?v=9"
     },
     {
       "title": "Indigenous Peoples' Day",
-      "video": "assets/holidays/indigenous.mp4?v=8",
-      "poster": "assets/holidays/indigenous.jpg?v=8",
-      "img": "assets/holidays/indigenous.jpg?v=8"
+      "video": "assets/holidays/indigenous.mp4?v=9",
+      "poster": "assets/holidays/indigenous.jpg?v=9",
+      "img": "assets/holidays/indigenous.jpg?v=9"
     },
     {
       "title": "Halloween",
-      "video": "assets/holidays/halloween.mp4?v=8",
-      "poster": "assets/holidays/halloween.jpg?v=8",
-      "img": "assets/holidays/halloween.jpg?v=8"
+      "video": "assets/holidays/halloween.mp4?v=9",
+      "poster": "assets/holidays/halloween.jpg?v=9",
+      "img": "assets/holidays/halloween.jpg?v=9"
     },
     {
       "title": "Día de los Muertos",
-      "video": "assets/holidays/dia-muertos.mp4?v=8",
-      "poster": "assets/holidays/dia-muertos.jpg?v=8",
-      "img": "assets/holidays/dia-muertos.jpg?v=8"
+      "video": "assets/holidays/dia-muertos.mp4?v=9",
+      "poster": "assets/holidays/dia-muertos.jpg?v=9",
+      "img": "assets/holidays/dia-muertos.jpg?v=9"
     },
     {
       "title": "Veterans Day",
-      "video": "assets/holidays/veterans.mp4?v=8",
-      "poster": "assets/holidays/veterans.jpg?v=8",
-      "img": "assets/holidays/veterans.jpg?v=8"
+      "video": "assets/holidays/veterans.mp4?v=9",
+      "poster": "assets/holidays/veterans.jpg?v=9",
+      "img": "assets/holidays/veterans.jpg?v=9"
     },
     {
       "title": "Thanksgiving",
-      "video": "assets/holidays/thanksgiving.mp4?v=8",
-      "poster": "assets/holidays/thanksgiving.jpg?v=8",
-      "img": "assets/holidays/thanksgiving.jpg?v=8"
+      "video": "assets/holidays/thanksgiving.mp4?v=9",
+      "poster": "assets/holidays/thanksgiving.jpg?v=9",
+      "img": "assets/holidays/thanksgiving.jpg?v=9"
     },
     {
       "title": "Christmas Day",
-      "video": "assets/holidays/christmas.mp4?v=8",
-      "poster": "assets/holidays/christmas.jpg?v=8",
-      "img": "assets/holidays/christmas.jpg?v=8"
+      "video": "assets/holidays/christmas.mp4?v=9",
+      "poster": "assets/holidays/christmas.jpg?v=9",
+      "img": "assets/holidays/christmas.jpg?v=9"
     }
   ],
   "tech": [
