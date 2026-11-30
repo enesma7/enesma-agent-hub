@@ -368,9 +368,9 @@ window.HUB_CONTENT = {
     },
     {
       "title": "Independence Day",
-      "video": "assets/holidays/independence.mp4?v=9",
-      "poster": "assets/holidays/independence.jpg?v=9",
-      "img": "assets/holidays/independence.jpg?v=9"
+      "video": "assets/holidays/independence.mp4?v=10",
+      "poster": "assets/holidays/independence.jpg?v=10",
+      "img": "assets/holidays/independence.jpg?v=10"
     },
     {
       "title": "Labor Day",
