@@ -323,6 +323,46 @@
     doc = doc.replace('UNDERPROMISE &amp; OVERDELIVER</p>', 'UNDERPROMISE &amp; OVERDELIVER</p>' + btn);
     return '<section class="section"><div class="wrap policy-doc">' + doc + '</div></section>';
   }
+  // Signed W-9: served only to signed-in users by the TC API (hubW9). Never a public file.
+  var w9Url = '';
+  function pageW9() {
+    return pageHero('W-9 (ENESMA REALTY)', 'assets/banners/compliance.jpg') +
+      '<section class="section"><div class="wrap" id="w9Mount" style="text-align:center"><p>Preparing the signed W-9…</p></div></section>';
+  }
+  function bindW9() {
+    var m = qs('#w9Mount');
+    if (!m) return;
+    function show() {
+      m.innerHTML = '<p>ENESMA Realty’s signed Form W-9 (for escrow, title and vendors). Please share it only with parties to your transaction.</p>' +
+        '<p class="policy-actions"><a class="btn gold" href="' + h(w9Url) + '" target="_blank" rel="noopener">Open W-9</a> ' +
+        '<a class="btn" href="' + h(w9Url) + '" download="ENESMA-Realty-W9.pdf">Download PDF</a></p>';
+    }
+    if (w9Url) { show(); return; }
+    Auth.api('hubW9').then(function (d) {
+      var bin = atob(d.base64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      w9Url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (qs('#w9Mount') === m) show();
+    }).catch(function (err) {
+      if (qs('#w9Mount') !== m) return;
+      m.innerHTML = '<p>We couldn’t load the W-9 right now' + (err && err.message ? ' (' + h(err.message) + ')' : '') + '. Please refresh, or sign in again.</p>';
+    });
+  }
+  // Brokerage-internal Hub content comes from the TC API (hubPrivate) after sign-in, not from public files.
+  var privLoaded = false;
+  function applyPrivate(c) {
+    Object.keys(c || {}).forEach(function (k) {
+      var v = c[k];
+      if (k === 'policies') { window.HUB_POLICIES = v; return; }
+      if (k.indexOf('site.') === 0) { C.site = C.site || {}; C.site[k.slice(5)] = v; return; }
+      C[k] = v;
+    });
+    privLoaded = true;
+  }
+  function readyPrivate() {
+    if (privLoaded || !S.token) return Promise.resolve();
+    return Auth.api('hubPrivate').then(function (d) { if (d && d.content) applyPrivate(d.content); }).catch(function () {});
+  }
   function pageMarketing() {
     var colors = (C.colors || []).map(function (c) {
       var bg = c.bg || c.hex;
@@ -915,6 +955,7 @@
   }
   function pageRefer() {
     var R = C.refer || {};
+    if (R.html) return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') + '<section class="section"><div class="wrap refer">' + R.html + '</div></section>';
     var check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="url(#referGold)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') +
       '<section class="section"><div class="wrap refer">' +
@@ -1003,6 +1044,7 @@
     if (p === '/compliance/c-a-r-legal-hotline' || p === '/compliance/legal-hotline') return pageLegal();
     if (p === '/compliance/office-documents') return pageOfficeDocs();
     if (p === '/compliance/office-policies') return pagePolicies();
+    if (p === '/w9') return pageW9();
     if (p === '/marketing-templates') return pageMarketing();
     if (p === '/marketing-templates/holidays') return pageHolidays();
     if (p === '/technology') return pageTech();
@@ -1026,6 +1068,7 @@
       '/compliance/c-a-r-legal-hotline': 'C.A.R. Legal Hotline',
       '/compliance/office-documents': 'Office Documents',
       '/compliance/office-policies': 'Office Policies',
+      '/w9': 'W-9 (ENESMA Realty)',
       '/marketing-templates': 'MARKETING',
       '/marketing-templates/holidays': 'HOLIDAYS',
       '/technology': 'TECHNOLOGY',
@@ -1588,6 +1631,7 @@
     maybePlayIntro();
     bindHeroVideos();
     bindHolidayTiles();
+    bindW9();
     var stage = qs('[data-calc]');
     if (stage && window.HubCalcs) {
       var mount = HubCalcs[stage.getAttribute('data-calc')];
@@ -1603,7 +1647,7 @@
   }
   function afterAuth() {
     if (!location.hash || location.hash === '#/login') location.hash = '#/';
-    readyRoster().then(function () { renderApp(); });
+    Promise.all([readyRoster(), readyPrivate()]).then(function () { renderApp(); });
   }
 
   function onRoute() {
@@ -1628,7 +1672,7 @@
     if (!S.token) { renderLogin(); return; }
     Auth.api('me').then(function (d) {
       S.user = (d && d.user) || d;
-      return readyRoster();
+      return Promise.all([readyRoster(), readyPrivate()]);
     }).then(function () { renderApp(); }).catch(function (err) {
       renderLogin(err.code === 'AUTH' ? '' : err.message);
     });
