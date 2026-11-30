@@ -295,11 +295,11 @@
       '<section class="section"><div class="wrap">' + shotGrid(C.site && C.site.compliance) + '</div></section>';
   }
   function pageChecklists() {
-    return pageHero('TRANSACTION CHECKLISTS', 'assets/banners/compliance.jpg') +
-      '<section class="section"><div class="wrap">' + shotGrid(C.site && C.site.checklists) + '</div></section>';
+    return pageHero('TRANSACTION CHECKLISTS', 'assets/banners/compliance.jpg') + privateGrid(C.site && C.site.checklists);
   }
   function pageLegal() {
     var L = C.legal || {};
+    if (!L.items) return pageHero('C.A.R. LEGAL HOTLINE', 'assets/banners/compliance.jpg') + privateMissing();
     var qa = (L.items || []).map(function (it) {
       return '<h3>' + h(it.q) + '</h3>' + it.a;
     }).join('');
@@ -312,11 +312,11 @@
       '<div class="qa">' + qa + '</div></div></section>';
   }
   function pageOfficeDocs() {
-    return pageHero('OFFICE DOCUMENTS', 'assets/banners/compliance.jpg') +
-      '<section class="section"><div class="wrap">' + shotGrid(C.site && C.site.officeDocs) + '</div></section>';
+    return pageHero('OFFICE DOCUMENTS', 'assets/banners/compliance.jpg') + privateGrid(C.site && C.site.officeDocs);
   }
   function pagePolicies() {
     var id = C.policiesDocId;
+    if (!window.HUB_POLICIES) return privateMissing();
     var pdf = 'https://docs.google.com/document/d/' + id + '/export?format=pdf';
     var doc = window.HUB_POLICIES || '';
     var btn = '<p class="policy-actions"><a class="btn gold" href="' + h(pdf) + '" target="_blank" rel="noopener">Download PDF</a></p>';
@@ -362,6 +362,12 @@
   function readyPrivate() {
     if (privLoaded || !S.token) return Promise.resolve();
     return Auth.api('hubPrivate').then(function (d) { if (d && d.content) applyPrivate(d.content); }).catch(function () {});
+  }
+  function privateMissing() {
+    return '<section class="section"><div class="wrap" style="text-align:center"><p>This section is for signed-in ENESMA agents and couldn’t load right now. Please refresh the page, or sign out and sign in again.</p></div></section>';
+  }
+  function privateGrid(items) {
+    return items && items.length ? '<section class="section"><div class="wrap">' + shotGrid(items) + '</div></section>' : privateMissing();
   }
   function pageMarketing() {
     var colors = (C.colors || []).map(function (c) {
@@ -956,26 +962,7 @@
   function pageRefer() {
     var R = C.refer || {};
     if (R.html) return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') + '<section class="section"><div class="wrap refer">' + R.html + '</div></section>';
-    var check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="url(#referGold)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') +
-      '<section class="section"><div class="wrap refer">' +
-      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="referGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAD59E"/><stop offset="1" stop-color="#D5BE87"/></linearGradient></defs></svg>' +
-      '<p class="refer-lead">' + h(R.lead) + '</p><p>' + h(R.intro) + '</p>' +
-      '<h3>1. Cap reduction for referring a Producing Agent</h3>' +
-      '<p>If the agent you refer is a <b>Producing Agent</b>, meaning they closed transactions totaling one of the sales volume thresholds below during the preceding 12 months, your cap is reduced:</p>' +
-      '<div class="refer-stats">' +
-      '<div class="refer-stat"><div class="n">$750</div><div class="l">Cap reduction</div><p>Referred agent’s 12-month sales volume: <b>$2.5M+</b></p></div>' +
-      '<div class="refer-stat"><div class="n">$1,500</div><div class="l">Cap reduction</div><p>Referred agent’s 12-month sales volume: <b>$5M+</b></p></div>' +
-      '</div>' +
-      '<p>' + h(R.capNote) + '</p>' +
-      '<h3>2. Referral Production Incentive: 1% of their GCI</h3>' +
-      '<p>You receive a bonus equal to <b>1% of the total gross commission income (GCI)</b> the referred agent generates. The bonus:</p>' +
-      '<div class="refer-checks"><div class="r">' + check + '<div>Lasts one (1) year from the referred agent’s hire date, then expires automatically, regardless of your production level</div></div>' +
-      '<div class="r">' + check + '<div>Is not paid on any transaction that closes after the referred agent has reached their annual cap</div></div></div>' +
-      '<h3>How to refer</h3>' +
-      '<p>Fill out the form below with your information and the agent’s. Enrique will reach out to them personally.</p>' +
-      '<p class="refer-cta"><a class="refer-btn" href="https://app.enesmarealty.com/leadforms/refer.html" target="_blank" rel="noopener">Refer an Agent</a></p>' +
-      '<p class="note">' + h(R.legal) + '</p></div></section>';
+    return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') + privateMissing();
   }
   function rosterInitials(name) {
     var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -1024,8 +1011,7 @@
       '<section class="section"><div class="wrap roster-mount" id="rosterMount" data-view="agent" data-slug="' + h(slug) + '"></div></section>';
   }
   function pagePartners() {
-    return pageHero('PREFERRED PARTNERS', 'assets/banners/partners-hero.jpg') +
-      '<section class="section"><div class="wrap">' + shotGrid(C.site && C.site.partners) + '</div></section>';
+    return pageHero('PREFERRED PARTNERS', 'assets/banners/partners-hero.jpg') + privateGrid(C.site && C.site.partners);
   }
   function pageOfficeHubs() {
     return pageHero('OFFICE HUBS', 'assets/banners/officehubs.jpg') +
