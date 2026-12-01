@@ -317,7 +317,7 @@
   function pagePolicies() {
     var id = C.policiesDocId;
     if (!window.HUB_POLICIES) return privateMissing();
-    var pdf = 'https://docs.google.com/document/d/' + id + '/export?format=pdf';
+    var pdf = C.policiesPdfHref || ('https://docs.google.com/document/d/' + id + '/export?format=pdf');
     var doc = window.HUB_POLICIES || '';
     var btn = '<p class="policy-actions"><a class="btn gold" href="' + h(pdf) + '" target="_blank" rel="noopener">Download PDF</a></p>';
     doc = doc.replace('UNDERPROMISE &amp; OVERDELIVER</p>', 'UNDERPROMISE &amp; OVERDELIVER</p>' + btn);
@@ -346,6 +346,36 @@
     }).catch(function (err) {
       if (qs('#w9Mount') !== m) return;
       m.innerHTML = '<p>We couldn’t load the W-9 right now' + (err && err.message ? ' (' + h(err.message) + ')' : '') + '. Please refresh, or sign in again.</p>';
+    });
+  }
+  // Private files (CDA, invoice, checklists, policies PDF): served only to signed-in users by the TC API (hubFile).
+  // The Drive files stay owner-only; a tile links to #/file/<key>.
+  var fileUrls = {};
+  function fileKey() { var p = path(); return p.indexOf('/file/') === 0 ? decodeURIComponent(p.slice(6)) : ''; }
+  function pageFile() {
+    return pageHero('DOCUMENT', 'assets/banners/compliance.jpg') +
+      '<section class="section"><div class="wrap" id="fileMount" style="text-align:center"><p>Preparing your document…</p></div></section>';
+  }
+  function bindFile() {
+    var m = qs('#fileMount'), key = fileKey();
+    if (!m || !key) return;
+    function show(f) {
+      var isPdf = f.mime === 'application/pdf';
+      m.innerHTML = '<p><b>' + h(f.name) + '</b></p>' +
+        (isPdf ? '' : '<p>Download it, then open it in Excel or upload it to your own Google Drive to fill it in.</p>') +
+        '<p class="policy-actions">' + (isPdf ? '<a class="btn gold" href="' + h(f.url) + '" target="_blank" rel="noopener">Open</a> ' : '') +
+        '<a class="btn' + (isPdf ? '' : ' gold') + '" href="' + h(f.url) + '" download="' + h(f.name) + '">Download</a></p>' +
+        '<p style="font-size:.9em;opacity:.75">For ENESMA agents only. Please don’t forward this file outside your transaction.</p>';
+    }
+    if (fileUrls[key]) { show(fileUrls[key]); return; }
+    Auth.api('hubFile', { key: key }).then(function (d) {
+      var bin = atob(d.base64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      fileUrls[key] = { name: d.name, mime: d.mime, url: URL.createObjectURL(new Blob([bytes], { type: d.mime })) };
+      if (qs('#fileMount') === m) show(fileUrls[key]);
+    }).catch(function (err) {
+      if (qs('#fileMount') !== m) return;
+      m.innerHTML = '<p>We couldn’t load this document right now' + (err && err.message ? ' (' + h(err.message) + ')' : '') + '. Please refresh, or sign in again.</p>';
     });
   }
   // Brokerage-internal Hub content comes from the TC API (hubPrivate) after sign-in, not from public files.
@@ -1031,6 +1061,7 @@
     if (p === '/compliance/office-documents') return pageOfficeDocs();
     if (p === '/compliance/office-policies') return pagePolicies();
     if (p === '/w9') return pageW9();
+    if (p.indexOf('/file/') === 0) return pageFile();
     if (p === '/marketing-templates') return pageMarketing();
     if (p === '/marketing-templates/holidays') return pageHolidays();
     if (p === '/technology') return pageTech();
@@ -1618,6 +1649,7 @@
     bindHeroVideos();
     bindHolidayTiles();
     bindW9();
+    bindFile();
     var stage = qs('[data-calc]');
     if (stage && window.HubCalcs) {
       var mount = HubCalcs[stage.getAttribute('data-calc')];
