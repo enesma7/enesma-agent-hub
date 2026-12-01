@@ -196,7 +196,7 @@
     return '<div class="foot-wrap"><footer class="foot">' +
       '<div><img src="assets/logo-white.png" alt="ENESMA Realty" style="height:48px;width:auto">' +
       '<p class="tag">UNDERPROMISE &amp; OVERDELIVER</p>' +
-      '<div class="eho"><img src="assets/eho-white.png" alt="">DRE# 01926362</div></div>' +
+      '<div class="eho"><img src="assets/eho-white.png" alt="">DRE# 02452262</div></div>' +
       '<div><h4>Hub</h4><ul>' +
         '<li><a href="#/">Resources</a></li><li><a href="#/training">Training</a></li>' +
         '<li><a href="#/listings">Office Listings</a></li><li><a href="#/technology">Technology</a></li>' +
