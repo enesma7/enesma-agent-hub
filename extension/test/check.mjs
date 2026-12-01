@@ -22,7 +22,10 @@ function assert(cond, msg) {
   }
 }
 
-const contentSrc = readFileSync(join(repo, 'content.js'), 'utf8');
+// The Hub's content.js is empty on purpose (all content loads after sign-in), so the tile tests use the
+// already-published fallback tile list as their fixture.
+const fallbackJson = JSON.parse(readFileSync(join(root, 'fallback', 'hub.json'), 'utf8'));
+const contentSrc = 'window.HUB_CONTENT = ' + JSON.stringify({ site: { home: fallbackJson.home } }) + ';';
 const configSrc = readFileSync(join(repo, 'config.js'), 'utf8');
 const content = extractAssignedJson(contentSrc, 'HUB_CONTENT');
 const tiles = homeTiles(content, 'https://agent.enesmarealty.com');
