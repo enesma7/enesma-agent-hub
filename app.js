@@ -1633,7 +1633,7 @@
   }
   function afterAuth() {
     if (!location.hash || location.hash === '#/login') location.hash = '#/';
-    Promise.all([readyRoster(), readyPrivate()]).then(function () { renderApp(); });
+    readyPrivate().then(function () { return readyRoster(); }).then(function () { renderApp(); });
   }
 
   function onRoute() {
@@ -1658,7 +1658,8 @@
     if (!S.token) { renderLogin(); return; }
     Auth.api('me').then(function (d) {
       S.user = (d && d.user) || d;
-      return Promise.all([readyRoster(), readyPrivate()]);
+      // Private content first: the roster merges profile details from it.
+      return readyPrivate().then(function () { return readyRoster(); });
     }).then(function () { renderApp(); }).catch(function (err) {
       renderLogin(err.code === 'AUTH' ? '' : err.message);
     });
