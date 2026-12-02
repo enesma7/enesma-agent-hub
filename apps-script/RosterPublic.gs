@@ -7,14 +7,18 @@
  * does not deploy Apps Script.
  *
  * publicAgents is unauthenticated and returns public profile fields only.
+ * Membership comes from the Users sheet (onboard = active agent/admin/owner,
+ * offboard = active cleared). EB_Agents is payee/tax data and is never used.
  * saveAgentPhoto requires the signed-in admin or owner. The file is stored
  * in the Drive of the account the web app runs as (enrique@enesmabroker.com
  * when the deployment is Execute as Me).
  */
-var ROSTER_VERSION = '1.0.0';
+var ROSTER_VERSION = '1.0.1';
 var ROSTER_PHOTO_FOLDER = 'ENESMA Agent Photos';
 var ROSTER_PUBLIC_KEYS = ['id', 'slug', 'name', 'title', 'languages', 'phone', 'email', 'website', 'websiteLabel', 'dre', 'photoUrl', 'links', 'bio'];
-var ROSTER_PRIVATE = /address|mailing|mailto|ssn|tin|tax|ein|dob|birth|bank|routing|account|password|secret|split|capamount|capnote|w9|homezip|homephone/i;
+var ROSTER_PRIVATE = /address|mailing|mailto|ssn|tin|tax|ein|dob|birth|bank|routing|account|password|secret|split|capamount|capnote|w9|homezip|homephone|passhash|token/i;
+var ROSTER_PROFILE_KEYS = ['title', 'languages', 'website', 'websiteLabel', 'dre', 'photoUrl', 'photoFileId', 'bio', 'slug', 'facebook', 'instagram', 'tiktok', 'x', 'linkedin', 'youtube', 'zillow'];
+var ROSTER_PROFILE_SHEETS = ['Agents', 'AgentProfiles', 'Profiles', 'Roster'];
 
 function rosterFail_(message, code) {
   var err = new Error(message);
@@ -68,12 +72,51 @@ function rosterSpreadsheet_() {
 }
 
 function rosterSheet_(ss) {
-  var names = ['EB_Agents', 'Agents', 'Users'];
-  for (var i = 0; i < names.length; i++) {
-    var sheet = ss.getSheetByName(names[i]);
+  var sheet = ss.getSheetByName('Users');
+  if (sheet) return sheet;
+  for (var i = 0; i < ROSTER_PROFILE_SHEETS.length; i++) {
+    sheet = ss.getSheetByName(ROSTER_PROFILE_SHEETS[i]);
     if (sheet) return sheet;
   }
-  rosterFail_('No EB_Agents, Agents, or Users sheet was found in the Transaction Center spreadsheet.', 'SETUP');
+  rosterFail_('No Users sheet was found in the Transaction Center spreadsheet.', 'SETUP');
+}
+
+function rosterExtraTables_(ss, primaryName) {
+  var tables = [];
+  for (var i = 0; i < ROSTER_PROFILE_SHEETS.length; i++) {
+    var name = ROSTER_PROFILE_SHEETS[i];
+    if (name === primaryName) continue;
+    var sheet = ss.getSheetByName(name);
+    if (sheet) tables.push(rosterTable_(sheet));
+  }
+  return tables;
+}
+
+function rosterProfileIndex_(tables) {
+  var byId = {}, byEmail = {};
+  (tables || []).forEach(function (table) {
+    table.rows.forEach(function (row) {
+      var id = rosterText_(row.id).toLowerCase();
+      var email = rosterText_(row.email).toLowerCase();
+      if (id) byId[id] = row;
+      if (email) byEmail[email] = row;
+    });
+  });
+  return { byId: byId, byEmail: byEmail };
+}
+
+function rosterMergedUser_(user, index) {
+  if (!index) return user;
+  var extra = index.byId[rosterText_(user.id).toLowerCase()] || index.byEmail[rosterText_(user.email).toLowerCase()];
+  if (!extra) return user;
+  var merged = {};
+  Object.keys(user).forEach(function (key) { merged[key] = user[key]; });
+  // Users values win, including photoUrl written by saveAgentPhoto.
+  ROSTER_PROFILE_KEYS.forEach(function (key) {
+    if (ROSTER_PRIVATE.test(key)) return;
+    if (!rosterText_(merged[key]) && extra[key] != null && rosterText_(extra[key])) merged[key] = extra[key];
+  });
+  return merged;
 }
 
 function rosterTable_(sheet) {
@@ -94,19 +137,34 @@ function rosterTable_(sheet) {
   return { headers: headers, rows: rows };
 }
 
+function rosterFlagOn_(value) {
+  if (value === true || value === 1) return true;
+  var flag = rosterText_(value).toLowerCase();
+  return flag === '1' || flag === 'true' || flag === 'yes' || flag === 'active';
+}
+
 function rosterInactive_(row) {
-  if (row.active === false || row.active === 0) return true;
-  if (row.offboarded === true) return true;
-  var flag = rosterText_(row.active).toLowerCase();
-  if (flag === 'false' || flag === 'no' || flag === '0' || flag === 'inactive' || flag === 'offboarded' || flag === 'disabled') return true;
-  var status = rosterText_(row.status || row.offboarded).toLowerCase();
+  if (row.offboarded === true || rosterFlagOn_(row.offboarded)) return true;
+  if (Object.prototype.hasOwnProperty.call(row, 'active')) {
+    if (!rosterFlagOn_(row.active)) return true;
+  } else if (row.active === false || row.active === 0) {
+    return true;
+  } else {
+    var flag = rosterText_(row.active).toLowerCase();
+    if (flag === 'false' || flag === 'no' || flag === '0' || flag === 'inactive' || flag === 'offboarded' || flag === 'disabled') return true;
+  }
+  var status = rosterText_(row.status).toLowerCase();
   return /offboard|inactive|disabled|terminated|removed/.test(status);
 }
 
+function rosterIsOwner_(row) {
+  return !!(row && (row.owner === true || rosterFlagOn_(row.owner)));
+}
+
 function rosterIsAgent_(row) {
+  if (rosterIsOwner_(row)) return true;
   var role = rosterText_(row.role || row.roles).toLowerCase();
-  if (!role) return true;
-  if (row.owner === true || rosterText_(row.owner).toLowerCase() === 'true') return true;
+  if (!role) return false;
   return /agent|admin|broker|owner/.test(role);
 }
 
@@ -155,7 +213,7 @@ function rosterLanguages_(value) {
 function rosterTitle_(row) {
   var title = rosterText_(row.title);
   if (title && !/^(admin|tc|agent)$/i.test(title)) return title;
-  if (row.owner === true || rosterText_(row.owner).toLowerCase() === 'true') return 'Broker / Owner';
+  if (rosterIsOwner_(row)) return 'Broker / Owner';
   return 'Agent';
 }
 
@@ -165,13 +223,21 @@ function rosterName_(row) {
   return rosterText_([row.firstName, row.lastName].filter(function (part) { return rosterText_(part); }).join(' '));
 }
 
+
+function rosterSafePhoto_(url) {
+  var photo = rosterText_(url);
+  if (!photo) return '';
+  if (/^https:\/\/(www\.enesmarealty\.com|agent\.enesmarealty\.com)(\/|$)/i.test(photo)) return photo;
+  if (/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|drive\.google\.com|docs\.google\.com)\//i.test(photo)) return photo;
+  return '';
+}
+
 function rosterPublicFromRow_(row) {
   if (!row || rosterInactive_(row) || !rosterIsAgent_(row)) return null;
   var name = rosterName_(row);
   if (!name) return null;
   var website = rosterHttp_(row.website);
-  var photo = rosterText_(row.photoUrl);
-  if (photo && !/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|drive\.google\.com|docs\.google\.com)\//i.test(photo)) photo = '';
+  var photo = rosterSafePhoto_(row.photoUrl);
   var agent = {
     id: rosterText_(row.id || row.email),
     slug: rosterText_(row.slug) || rosterSlug_(name),
@@ -194,12 +260,14 @@ function rosterPublicFromRow_(row) {
 }
 
 function rosterHandlePublicAgents_() {
-  var sheet = rosterSheet_(rosterSpreadsheet_());
+  var ss = rosterSpreadsheet_();
+  var sheet = rosterSheet_(ss);
   var table = rosterTable_(sheet);
+  var index = rosterProfileIndex_(rosterExtraTables_(ss, sheet.getName()));
   var used = {};
   var agents = [];
   table.rows.forEach(function (row) {
-    var agent = rosterPublicFromRow_(row);
+    var agent = rosterPublicFromRow_(rosterMergedUser_(row, index));
     if (!agent) return;
     var base = agent.slug;
     var slug = base;
