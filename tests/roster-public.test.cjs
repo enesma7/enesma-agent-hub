@@ -24,9 +24,9 @@ const rows = [
   },
   {
     id: 'U2',
-    firstName: 'Lilia',
-    lastName: 'Amador',
-    email: 'realtorlilia1@gmail.com',
+    firstName: 'Test',
+    lastName: 'Agent',
+    email: 'testagent@example.com',
     role: 'agent',
     active: 'TRUE',
     photo: 'javascript:alert(1)'
@@ -52,7 +52,7 @@ assert.strictEqual(agents.length, 2);
 assert.strictEqual(agents[0].name, 'Enrique Esparza');
 assert.deepStrictEqual(agents[0].languages, ['English', 'Spanish']);
 assert.strictEqual(agents[0].photoUrl, 'https://drive.google.com/thumbnail?id=abc&sz=w1000');
-assert.strictEqual(agents[1].slug, 'lilia-amador');
+assert.strictEqual(agents[1].slug, 'test-agent');
 assert.strictEqual(agents[1].title, 'Agent');
 assert.strictEqual(agents[1].photoUrl, '');
 agents.forEach(function (agent) {
@@ -75,7 +75,7 @@ assert.strictEqual(roster.safePhoto('https://evil.enesmarealty.com/assets/agents
 assert.strictEqual(roster.safePhoto('https://www.enesmarealty.com.evil.com/assets/agents/enrique.jpg'), '');
 assert.strictEqual(roster.safePhoto('https://notwww.enesmarealty.com/photo.jpg'), '');
 assert.strictEqual(roster.localHeadshot('assets/agents/enrique.jpg'), 'assets/agents/enrique.jpg');
-assert.strictEqual(roster.localHeadshot('assets/agents/lilia.jpg'), 'assets/agents/lilia.jpg');
+assert.strictEqual(roster.localHeadshot('assets/agents/test-agent.jpg'), 'assets/agents/test-agent.jpg');
 assert.strictEqual(roster.localHeadshot('javascript:alert(1)'), '');
 assert.strictEqual(roster.localHeadshot('assets/logo-white.png'), '');
 assert.strictEqual(roster.localHeadshot('assets/agents/../logo.png'), '');
