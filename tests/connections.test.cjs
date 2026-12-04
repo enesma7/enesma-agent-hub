@@ -29,4 +29,7 @@ assert(/grid-template-columns:minmax\(0,1fr\)/.test(css) && /max-width:600px/.te
 assert(/ESIGN_API_URL/.test(cfg)); const csp = /Content-Security-Policy"[^>]*content="([^"]+)"/.exec(html); if (csp) assert(/script\.google\.com/.test(csp[1]), 'CSP allows Apps Script');
 // the e-mail used for the GitHub org is never a business sender
 assert(!/enesma7@gmail\.com/.test(conn + gb + css));
+// each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
+assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
+assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone number/.test(conn) && /Send test text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
 console.log('connections static tests ok');

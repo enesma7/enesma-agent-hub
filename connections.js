@@ -99,8 +99,7 @@
         busy(go, true, 'Saving…');
         Auth.api('connMailboxSave', { sender: sender.value, secret: pw.value, provider: pr.value, fromName: nm.value }).then(function (r) { s.cn.mailbox = r.mailbox; pw.value = ''; ui.refresh(); ui.ok('Mailbox connected.'); }).catch(function (e) { busy(go, false); ui.err(e.message); });
       } });
-      return el('div', { class: 'cn-form' }, [el('p', { class: 'pf-h', text: 'Use a business address with an app password (never your normal password). Personal addresses are not allowed.' }),
-        el('div', { class: 'pf-row' }, [fld('Mailbox address', sender), fld('Provider', pr)]), el('div', { class: 'pf-row' }, [fld('App password', pw), fld('From name', nm)]), el('div', { class: 'pf-acts' }, [go])]);
+      return el('div', { class: 'cn-form' }, [el('div', { class: 'pf-row' }, [fld('Mailbox address', sender), fld('Provider', pr)]), el('div', { class: 'pf-row' }, [fld('App password', pw), fld('From name', nm)]), el('div', { class: 'pf-acts' }, [go])]);
     } });
 
   register({ id: 'calendar-feed', icon: 'feed', name: 'Calendar feed', desc: 'A private link that puts your CRM follow-ups in Apple, Google or Outlook calendar.', usedBy: 'Transaction Center CRM',
@@ -114,44 +113,48 @@
     },
     panel: function (s) {
       if (!s.feedUrl) return null;
-      return el('div', { class: 'cn-form' }, [el('p', { class: 'pf-h', text: 'Your feed link (shown once; copy it into your calendar app’s “subscribe by URL”):' }), copyBox(s.feedUrl)]);
+      return el('div', { class: 'cn-form' }, [el('span', { class: 'pf-l', text: 'Feed link' }), copyBox(s.feedUrl)]);
     } });
 
-  register({ id: 'twilio', icon: 'chat', name: 'Texting number (Twilio)', desc: 'A texting number from ENESMA’s brokerage Twilio account. You don’t need your own Twilio account.', usedBy: 'Transaction Center CRM, phone apps',
+  var twDraft = { sid: '', token: '', number: '', numbers: [] };   // in memory only; cleared on success, disconnect or when the tab closes
+  register({ id: 'twilio', icon: 'chat', name: 'Twilio', desc: 'Your own Twilio account and number.', usedBy: 'Transaction Center CRM',
     status: function (s) {
       var t = s.cn.twilio || {};
-      if (t.connected) return { connected: true, detail: fmtPhone(t.number) + (t.applied ? '' : ' · finishing setup') };
-      return { connected: false, detail: t.status === 'requested' ? 'Requested · waiting for the broker' : '' };
+      return t.connected ? { connected: true, detail: fmtPhone(t.number) + (t.accountSid ? ' · ' + t.accountSid : '') } : { connected: false, detail: '' };
     },
     actions: function (s, ui) {
-      var t = s.cn.twilio || {};
-      if (t.connected || t.status === 'requested') return [];
-      return [{ label: 'Request a number', kind: 'red', toggle: 'twilio' }];
+      var t = s.cn.twilio || {}, a = [{ label: 'Connect', kind: 'red', run: function (b) { return twConnect(s, ui, b); } }];
+      if (t.connected) a.push({ label: 'Send test text', kind: 'ghost', run: function (b) { busy(b, true, 'Sending…'); return Auth.api('connTwilioTest').then(function (r) { busy(b, false); ui.ok('Test text sent to ' + r.to + '.'); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } },
+        { label: 'Disconnect', kind: 'plain', confirm: 'Disconnect Twilio? Texting through ENESMA stops until you connect again.', run: function (b) { busy(b, true); return Auth.api('connTwilioDisconnect').then(function (r) { twDraft = { sid: '', token: '', number: '', numbers: [] }; s.cn.twilio = r.twilio; ui.refresh(); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } });
+      return a;
     },
     panel: function (s, ui) {
       var t = s.cn.twilio || {}, box = el('div', { class: 'cn-form' });
-      if (!t.connected && t.status !== 'requested') {
-        var area = el('input', { type: 'text', inputmode: 'numeric', maxlength: 3, placeholder: '909', 'aria-label': 'Preferred area code' });
-        var go = el('button', { class: 'btn', type: 'button', text: 'Send request', onclick: function () { busy(go, true, 'Sending…'); Auth.api('connTwilioRequest', { areaCode: area.value }).then(function (r) { s.cn.twilio = r.twilio; ui.refresh(); ui.ok('Request sent to the broker.'); }).catch(function (e) { busy(go, false); ui.err(e.message); }); } });
-        box.appendChild(el('p', { class: 'pf-h', text: 'The broker assigns you a number. Optional: the area code you’d like.' })); box.appendChild(el('div', { class: 'pf-row' }, [fld('Area code', area), el('div', { class: 'pf-f cn-end' }, [go])]));
-      }
-      if (s.cn.isAdmin) { var adm = adminTwilio(s, ui); if (adm) { box.appendChild(adm); box.dataset.always = '1'; } }
-      return box.childNodes.length ? box : null;
+      var sid = el('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', maxlength: 40, placeholder: 'AC…', 'aria-label': 'Account SID', value: twDraft.sid }),
+        tok = el('input', { type: 'password', autocomplete: 'new-password', maxlength: 80, placeholder: t.connected ? t.token : '', 'aria-label': 'Auth Token', value: twDraft.token }),
+        num;
+      if (twDraft.numbers.length) {
+        num = el('select', { 'aria-label': 'Phone number' }, twDraft.numbers.map(function (n) { return el('option', { value: n.number, text: fmtPhone(n.number) }); }));
+        num.value = twDraft.number || twDraft.numbers[0].number;
+      } else num = el('input', { type: 'tel', autocomplete: 'off', placeholder: '+1…', 'aria-label': 'Phone number', value: twDraft.number || (t.connected ? t.number : '') });
+      if (t.connected && !twDraft.sid) sid.placeholder = t.accountSid;
+      [sid, tok, num].forEach(function (i) { i.addEventListener('input', function () { twDraft.sid = sid.value; twDraft.token = tok.value; twDraft.number = num.value; }); i.addEventListener('change', function () { twDraft.number = num.value; }); });
+      box.appendChild(el('div', { class: 'pf-row' }, [fld('Account SID', sid), fld('Auth Token', tok)]));
+      box.appendChild(el('div', { class: 'pf-row' }, [fld('Phone number', num)]));
+      box.dataset.always = '1';
+      return box;
     } });
-  function adminTwilio(s, ui) {
-    var host = el('div', { class: 'cn-admin' }, [el('h4', { text: 'Broker: number requests' }), el('p', { class: 'pf-h', text: 'Loading…' })]);
-    Auth.api('connAdminList').then(function (r) {
-      host.innerHTML = ''; host.appendChild(el('h4', { text: 'Broker: number requests' }));
-      if (!r.brokerageReady) host.appendChild(el('p', { class: 'pf-msg bad', text: 'Twilio account keys are not in Script Properties yet, so assigned numbers can’t send texts.' }));
-      var rows = r.twilio || [];
-      if (!rows.length) host.appendChild(el('p', { class: 'pf-h', text: 'No requests or assignments yet.' }));
-      rows.forEach(function (x) {
-        var num = el('input', { type: 'tel', placeholder: '+1 909 555 0100', value: x.number || '', 'aria-label': 'Number for ' + x.name });
-        var go = el('button', { class: 'btn small', type: 'button', text: x.status === 'assigned' ? 'Update' : 'Assign', onclick: function () { busy(go, true); Auth.api('connTwilioAssign', { userId: x.userId, number: num.value }).then(function (r2) { ui.ok(r2.note || 'Number assigned.'); ui.reload(); }).catch(function (e) { busy(go, false); ui.err(e.message); }); } });
-        host.appendChild(el('div', { class: 'cn-arow' }, [el('div', null, [el('b', { text: x.name }), el('span', { class: 'pf-h', text: ' ' + x.email + (x.areaCode ? ' · wants ' + x.areaCode : '') })]), num, go]));
-      });
-    }).catch(function (e) { host.innerHTML = ''; host.appendChild(el('p', { class: 'pf-msg bad', text: e.message })); });
-    return host;
+  function twConnect(s, ui, b) {
+    var p = d;
+    var sidEl = p.querySelector('input[aria-label="Account SID"]'), tokEl = p.querySelector('input[aria-label="Auth Token"]'), numEl = p.querySelector('[aria-label="Phone number"]');
+    twDraft.sid = (sidEl && sidEl.value) || ''; twDraft.token = (tokEl && tokEl.value) || ''; twDraft.number = (numEl && numEl.value) || twDraft.number;
+    var sid = twDraft.sid.trim();
+    busy(b, true, 'Checking…');
+    return Auth.api('connTwilioConnect', { accountSid: sid, authToken: twDraft.token, number: twDraft.number }).then(function (r) {
+      s.cn.twilio = r.twilio;
+      if (r.needNumber) { twDraft.numbers = r.numbers || []; twDraft.number = ''; ui.refresh(); ui.ok('Choose a phone number.'); return; }
+      twDraft = { sid: '', token: '', number: '', numbers: [] }; ui.refresh(); ui.ok('Twilio connected.');
+    }).catch(function (e) { busy(b, false); ui.err(e.message); });
   }
 
   register({ id: 'grokbot', icon: 'bot', name: 'Grok Bot', desc: 'Your own Grok Bot, set up with the ENESMA setup script.', usedBy: 'Your Grok Bot',
@@ -178,7 +181,6 @@
       err: function (t) { msgBox.textContent = t || ''; msgBox.className = 'pf-msg bad'; },
       refresh: function () { draw(); }, reload: function () { load(); }, el: el, busy: busy, fld: fld, copyBox: copyBox, icon: icon, S: S, esCall: esCall
     };
-    root.appendChild(el('p', { class: 'pf-h cn-lead', text: 'Connect each account once, here. Every ENESMA tool then uses it. In the tools it shows as read-only with a lock.' }));
     root.appendChild(msgBox); root.appendChild(list);
     function draw() {
       list.innerHTML = '';
@@ -194,8 +196,8 @@
         }));
         var row = el('div', { class: 'cn-row', 'data-id': c.id }, [
           el('div', { class: 'cn-ic' }, [icon(c.icon)]),
-          el('div', { class: 'cn-main' }, [el('div', { class: 'cn-name' }, [el('b', { text: c.name }), pill]), el('p', { class: 'cn-desc', text: c.desc }),
-            st.detail ? el('p', { class: 'cn-detail', text: st.detail }) : null, c.usedBy ? el('p', { class: 'cn-used' }, [icon('lock', 'sm'), 'Used by ' + c.usedBy + ' (read-only there)']) : null]),
+          el('div', { class: 'cn-main' }, [el('div', { class: 'cn-name' }, [el('b', { text: c.name, title: c.desc || '' }), pill]),
+            st.detail ? el('p', { class: 'cn-detail', text: st.detail }) : null]),
           btns]);
         list.appendChild(row);
         if (pnl && (showPanel || acts.every(function (a) { return !a.toggle; }))) list.appendChild(el('div', { class: 'cn-panel' }, [pnl]));

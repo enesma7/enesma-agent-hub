@@ -22,12 +22,12 @@
     status: function (s) {
       var k = GC(s).key || {};
       if (k.hasKey && k.used) return { connected: true, detail: 'Last used ' + ago(k.lastUsedAt) };
-      if (k.hasKey) return { connected: false, detail: 'Key created. Waiting for your Grok Bot to use it.' };
-      return { connected: false, detail: (s.cn.grok || {}).setUp ? 'Setup script done. Generate a key to connect.' : '' };
+      if (k.hasKey) return { connected: false, detail: 'Key created' };
+      return { connected: false, detail: (s.cn.grok || {}).setUp ? 'Set up' : '' };
     },
     actions: function (s, ui) {
       var k = GC(s).key || {}, a = [{ label: k.hasKey ? 'Replace key' : 'Generate Grok Bot key', kind: 'red', confirm: k.hasKey ? 'Make a new key? The old key stops working immediately and your Grok Bot must be updated.' : '',
-        run: function (b) { ui.busy(b, true, 'Creating…'); return Auth.api('connGrokKeyCreate').then(function (r) { shown.key = r.key; S2(s, r.grokConnector); ui.refresh(); ui.ok('Key created. Copy it now. It is shown only once.'); }).catch(function (e) { ui.busy(b, false); ui.err(e.message); }); } },
+        run: function (b) { ui.busy(b, true, 'Creating…'); return Auth.api('connGrokKeyCreate').then(function (r) { shown.key = r.key; S2(s, r.grokConnector); ui.refresh(); ui.ok('Key created.'); }).catch(function (e) { ui.busy(b, false); ui.err(e.message); }); } },
         { label: 'Open setup script', kind: 'ghost', run: function (b) { ui.busy(b, true, 'Opening…'); return Auth.api('connGrokSetupLink').then(function (r) { ui.busy(b, false); if (r.url) w.open(r.url, '_blank', 'noopener'); }).catch(function (e) { ui.busy(b, false); ui.err(e.message); }); } },
         { label: (s.cn.grok || {}).setUp ? 'Mark not set up' : 'Mark as set up', kind: 'ghost', run: function (b) { ui.busy(b, true); return Auth.api('connGrokSetUp', { setUp: !(s.cn.grok || {}).setUp }).then(function (r) { s.cn.grok = r.grok; ui.refresh(); }).catch(function (e) { ui.busy(b, false); ui.err(e.message); }); } }];
       if (k.hasKey || (GC(s).webhook || {}).configured) a.push({ label: 'Disconnect', kind: 'plain', confirm: 'Disconnect Grok Bot? The key and webhook are revoked now and your Grok Bot loses access.', run: function (b) { ui.busy(b, true); return Auth.api('connGrokDisconnect').then(function (r) { shown.key = ''; shown.secret = ''; s.cn.grok = r.grok; S2(s, r.grokConnector); ui.refresh(); ui.ok('Grok Bot disconnected.'); }).catch(function (e) { ui.busy(b, false); ui.err(e.message); }); } });
@@ -36,7 +36,7 @@
     panel: function (s, ui) {
       var g = GC(s), k = g.key || {}, wh = g.webhook || {}, box = el('div', { class: 'cn-form' });
       box.dataset.always = '1';
-      if (shown.key) box.appendChild(el('div', { class: 'cn-key' }, [el('p', { text: 'Your Grok Bot key. Copy it now; we can’t show it again.' }), ui.copyBox(shown.key)]));
+      if (shown.key) box.appendChild(el('div', { class: 'cn-key' }, [el('p', { text: 'Copy your key now. It is shown once.' }), ui.copyBox(shown.key)]));
       else if (k.hasKey) box.appendChild(el('p', { class: 'pf-h', text: 'Key ' + (k.prefix || '') + ' · created ' + new Date(k.createdAt).toLocaleDateString() + (k.used ? ' · last used ' + ago(k.lastUsedAt) : ' · not used yet') }));
       box.appendChild(el('h4', { class: 'cn-sec', text: 'Add it to your Grok Bot' }));
       box.appendChild(el('ol', { class: 'cn-steps' }, [
@@ -48,7 +48,6 @@
       if (g.mcpUrl) box.appendChild(ui.copyBox(g.mcpUrl));
       else box.appendChild(el('p', { class: 'pf-msg bad', text: 'The connector address is not switched on yet. The broker still needs to publish it (see the deploy steps).' }));
       box.appendChild(el('h4', { class: 'cn-sec', text: 'What your Grok Bot can do' }));
-      box.appendChild(el('p', { class: 'pf-h', text: 'Your own data only. It reads, and makes safe updates. It cannot delete anything or send anything.' }));
       box.appendChild(el('div', { class: 'cn-tools' }, (g.tools || []).map(function (t) { return el('div', { title: t.description }, [el('code', { text: t.name }), el('span', { class: 'pf-h', text: t.write ? ' · update' : ' · read' })]); })));
       box.appendChild(webhookBox(s, ui, wh));
       return box;
@@ -62,10 +61,9 @@
     }));
     function chosen() { return Array.prototype.map.call(checks.querySelectorAll('input:checked'), function (x) { return x.value; }); }
     var save = el('button', { class: 'btn small', type: 'button', text: wh.configured ? 'Update webhook' : 'Save webhook', onclick: function () { run(save, 'connWebhookSave', { url: url.value, events: chosen() }); } });
-    var kids = [el('h4', { class: 'cn-sec', text: 'Optional: send events to your Grok Bot' }),
-      el('p', { class: 'pf-h' }, ['Paste the webhook URL of a Grok Bot routine and the Hub will post new leads, signed documents and status changes to it. ', unverified(), ' (We haven’t confirmed how Grok Bot routines expose a webhook URL.)']),
+    var kids = [el('h4', { class: 'cn-sec' }, ['Webhook ', unverified()]),
       el('div', { class: 'pf-f' }, [url]), checks];
-    var secretBox = shown.secret ? el('div', { class: 'cn-key' }, [el('p', { text: 'Webhook signing secret. Copy it now; it is shown once. Check each post’s X-ENESMA-Signature (sha256 HMAC of timestamp + "." + body).' }), ui.copyBox(shown.secret)]) : null;
+    var secretBox = shown.secret ? el('div', { class: 'cn-key' }, [el('p', { text: 'Copy the signing secret now. It is shown once.' }), ui.copyBox(shown.secret)]) : null;
     if (secretBox) kids.push(secretBox);
     var acts = [save];
     if (wh.configured) {
