@@ -1,0 +1,32 @@
+// Static checks for the Connections tab (the behaviour tests run the real Hub in Chrome: see enesma-app transactions/connections-backend/test/hub-e2e.js).
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+const html = rd('index.html'), profile = rd('profile.js'), conn = rd('connections.js'), gb = rd('connections-grokbot.js'), css = rd('connections.css'), cfg = rd('config.js');
+
+// tab order: Profile, Connections, Password, Login email
+assert(/tabList\.splice\(1, 0, \['connections', 'Connections'\]\)/.test(profile), 'Connections is inserted at index 1');
+assert(/\['profile', 'Profile'\], \['password', 'Password'\], \['email', 'Login email'\]/.test(profile));
+// scripts load in order: connections.js before the Grok Bot row before profile.js; css linked
+const i = s => html.indexOf(s); assert(i('connections.js') > 0 && i('connections.js') < i('connections-grokbot.js') && i('connections-grokbot.js') < i('profile.js') && i('connections.css') > 0);
+assert(/open\(startTab\)/.test(profile) && /open=connections/.test(conn));
+// data-driven registry with all six rows
+['google-email', 'google-calendar', 'crm-mailbox', 'calendar-feed', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id)); assert(gb.includes("id: 'grokbot'"));
+assert(/register\(c\)/.test(conn) && /HubConnections = \{[^}]*register/.test(conn));
+// no secrets stored in the browser, no inline HTML from data, no eval
+[conn, gb].forEach(src => {
+  assert(!/localStorage/.test(src), 'no localStorage');
+  assert(!/\beval\(|new Function\(|document\.write/.test(src));
+  assert(!/(client_secret|refresh_token|AUTH_TOKEN|ehk_GK[A-Za-z0-9]{14}_)/.test(src), 'no secrets in source');
+});
+assert(/sessionStorage\.setItem\('hub_gconn'/.test(conn) && !/sessionStorage\.setItem\([^)]*key/i.test(gb), 'only a harmless flag is kept in sessionStorage; the API key is memory only');
+// phase 2 is marked unverified where we have not seen the Grok Bot screen
+assert((gb.match(/unverified\(\)/g) || []).length >= 4);
+// brand colours
+assert(/#EF0207/i.test(css) && /#9A0007/i.test(css) && /#EAD59E/i.test(css) && /#D5BE87/i.test(css));
+// the page cannot grow past the screen on a phone
+assert(/grid-template-columns:minmax\(0,1fr\)/.test(css) && /max-width:600px/.test(css));
+// config: E-Sign API host is allowed by the CSP and the HUB url returns to the Hub
+assert(/ESIGN_API_URL/.test(cfg)); const csp = /Content-Security-Policy"[^>]*content="([^"]+)"/.exec(html); if (csp) assert(/script\.google\.com/.test(csp[1]), 'CSP allows Apps Script');
+// the e-mail used for the GitHub org is never a business sender
+assert(!/enesma7@gmail\.com/.test(conn + gb + css));
+console.log('connections static tests ok');
