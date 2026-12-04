@@ -1628,6 +1628,7 @@
     var clipAt = [0, 1 % clips.length];
     var fading = false;
     var fadeMs = 1600;
+    var stackZ = 1;
     function showTap() {
       box.classList.remove('off');
       if (slots[active]) slots[active].classList.add('on');
@@ -1691,7 +1692,7 @@
       var incoming = outgoing ? 0 : 1;
       var incomingClip = clipAt[incoming];
       var next = slots[incoming];
-      box.appendChild(next);
+      next.style.zIndex = String(++stackZ);
       next.classList.remove('on');
       void next.offsetWidth;
       try { next.pause(); next.currentTime = 0; } catch (e) {}
