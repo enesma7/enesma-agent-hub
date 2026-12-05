@@ -1,4 +1,5 @@
 /* ENESMA Agent Hub · My Profile editor. Opens from the name chip at the top right.
+ * Tabs: Profile, Connections (connections.js), Password, Login email. HubProfile.open('connections') opens straight to a tab.
  * Editable: bio, title, phone, languages, website, social links, MLS ID, password, login email (code sent to the new address).
  * Name and DRE# are read-only (only the broker changes them). Talks to the Transaction Center: profileGet / profileSave /
  * changePassword / emailChangeStart / emailChangeVerify. Public fields show on www.enesmarealty.com/agents and the Hub roster. */
@@ -24,7 +25,7 @@
   var root = null;
   function close() { if (root) { root.remove(); root = null; d.removeEventListener('keydown', esc); } }
   function esc(e) { if (e.key === 'Escape') close(); }
-  function open() {
+  function open(startTab) {
     close();
     var body = el('div', { class: 'pf-body' }, [el('p', { class: 'pf-loading', text: 'Loading your profile…' })]);
     var tabs = el('div', { class: 'pf-tabs', role: 'tablist' });
@@ -34,14 +35,16 @@
     Auth.api('profileGet').then(function (r) { draw(r.profile); }).catch(function (e) { body.innerHTML = ''; body.appendChild(el('p', { class: 'pf-msg bad', text: e.message })); });
 
     function draw(p) {
-      var panes = { profile: profilePane(p), password: passwordPane(), email: emailPane(p) }, cur = 'profile';
+      var panes = { profile: profilePane(p), password: passwordPane(), email: emailPane(p) }, cur = 'profile', tabList = [['profile', 'Profile'], ['password', 'Password'], ['email', 'Login email']];
+      // Connections (connections.js) sits between Profile and Password.
+      if (w.HubConnections) { panes.connections = w.HubConnections.pane(); tabList.splice(1, 0, ['connections', 'Connections']); }
+      if (startTab && panes[startTab]) cur = startTab;
+      function show(key) { cur = key; Array.prototype.forEach.call(tabs.children, function (b) { b.className = b.getAttribute('data-tab') === key ? 'on' : ''; }); root.firstChild.classList.toggle('pf-wide', key === 'connections'); body.innerHTML = ''; body.appendChild(panes[key]); }
       tabs.innerHTML = '';
-      [['profile', 'Profile'], ['password', 'Password'], ['email', 'Login email']].forEach(function (t) {
-        tabs.appendChild(el('button', { type: 'button', role: 'tab', class: t[0] === cur ? 'on' : '', text: t[1], onclick: function (e) {
-          cur = t[0]; Array.prototype.forEach.call(tabs.children, function (b) { b.className = ''; }); e.target.className = 'on'; body.innerHTML = ''; body.appendChild(panes[cur]);
-        } }));
+      tabList.forEach(function (t) {
+        tabs.appendChild(el('button', { type: 'button', role: 'tab', 'data-tab': t[0], class: t[0] === cur ? 'on' : '', text: t[1], onclick: function () { show(t[0]); } }));
       });
-      body.innerHTML = ''; body.appendChild(panes.profile);
+      show(cur);
     }
     function profilePane(p) {
       var I = {
