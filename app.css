@@ -193,7 +193,12 @@ button, input { font: inherit; }
 .hub-retry { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 4px; }
 .hub-retry p { margin: 0; font-size: 15px; color: var(--muted); }
 .shot { display: block; border-radius: var(--radius); overflow: hidden; background: var(--black); }
+.shot picture.hub-pic { display: block; width: 100%; }
 .shot img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) {
+  .shot img { animation: hub-shot-in 180ms ease-out both; }
+}
+@keyframes hub-shot-in { from { opacity: 0.84; } to { opacity: 1; } }
 .shot:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0,0,7,.16); }
 .shot:focus-visible { outline: 2px solid var(--black); outline-offset: 3px; }
 /* Photo cards whose captions used to be baked into the JPG. Padding is a

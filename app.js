@@ -221,11 +221,11 @@
     if (t.kind === 'tc') {
       return '<a class="tile solid" href="' + h(href) + '"' + open + '><div class="tc-lockup"><p class="kicker">TRANSACTION CENTER</p><div class="dash"></div><h3>' + h(t.title) + '</h3><p>' + h(t.sub) + '</p><p class="steps">' + h(t.steps || '') + '</p></div></a>';
     }
-    return '<a class="tile" href="' + h(href) + '"' + open + ' style="background-image:url(\'' + h(t.img) + '\')"><div class="cap"><div class="dash"></div><h3>' + h(t.title) + '</h3><p>' + h(t.sub || '') + '</p></div></a>';
+    return '<a class="tile" href="' + h(href) + '"' + open + ' style="' + bgStyle(t.img) + '"><div class="cap"><div class="dash"></div><h3>' + h(t.title) + '</h3><p>' + h(t.sub || '') + '</p></div></a>';
   }
   function grid(items) { return '<div class="grid-2">' + (items || []).map(tile).join('') + '</div>'; }
   function pageHero(title, img) {
-    return '<section class="page-hero" style="background-image:url(\'' + h(img) + '\')"><h1>' + h(title) + '</h1></section>';
+    return '<section class="page-hero" style="' + bgStyle(img) + '"><h1>' + h(title) + '</h1></section>';
   }
   function sectionHead(title, sub) {
     return '<div class="section-head"><h2>' + h(title) + '</h2><div class="gold-rule"></div>' + (sub ? '<p>' + h(sub) + '</p>' : '') + '</div>';
@@ -297,6 +297,69 @@
     }
     return s;
   }
+  var SHOT_SIZES = '(max-width: 880px) 92vw, 540px';
+  function srcInfo(url) {
+    var path = String(url || '').split('?')[0].replace(/^\.\//, '').replace(/^\//, '');
+    var map = window.ENESMA_SRC;
+    return map && map[path] || null;
+  }
+  function stemOf(url) {
+    return String(url || '').split('?')[0].replace(/\.(jpe?g|png|webp|avif)$/i, '');
+  }
+  function variantList(url, ext, info) {
+    var stem = stemOf(url);
+    var parts = [];
+    if (info[2] & 4) parts.push(stem + '-800.' + ext + ' 800w');
+    parts.push(stem + '.' + ext + ' ' + info[0] + 'w');
+    return parts.join(', ');
+  }
+  function preloadShot(url, info) {
+    var stem = stemOf(url);
+    var id = 'pre-' + stem.replace(/[^a-z0-9]+/gi, '-');
+    if (document.getElementById(id)) return;
+    var ext = (info[2] & 1) ? 'avif' : 'webp';
+    var link = document.createElement('link');
+    link.id = id;
+    link.rel = 'preload';
+    link.as = 'image';
+    link.type = ext === 'avif' ? 'image/avif' : 'image/webp';
+    link.setAttribute('imagesrcset', variantList(url, ext, info));
+    link.setAttribute('imagesizes', SHOT_SIZES);
+    document.head.appendChild(link);
+  }
+  function pictureTag(url, opts) {
+    opts = opts || {};
+    var raw = tileImgSrc(url);
+    var info = srcInfo(raw);
+    var alt = opts.alt || '';
+    var cls = opts.cls ? ' class="' + opts.cls + '"' : '';
+    var w = info ? info[0] : (opts.w || 1600);
+    var ht = info ? info[1] : (opts.h || 900);
+    var loading = opts.eager ? 'eager' : 'lazy';
+    var pri = opts.eager ? ' fetchpriority="high"' : '';
+    var extra = opts.extra || '';
+    var img = '<img src="' + h(raw) + '"' + cls + ' alt="' + h(alt) + '" width="' + w + '" height="' + ht + '" loading="' + loading + '" decoding="async"' + pri + extra + '>';
+    if (!info || !(info[2] & 3)) return img;
+    if (opts.preload) preloadShot(raw, info);
+    var sources = '';
+    var sizes = opts.sizes || SHOT_SIZES;
+    if (info[2] & 1) sources += '<source type="image/avif" srcset="' + h(variantList(raw, 'avif', info)) + '" sizes="' + sizes + '">';
+    if (info[2] & 2) sources += '<source type="image/webp" srcset="' + h(variantList(raw, 'webp', info)) + '" sizes="' + sizes + '">';
+    return '<picture class="hub-pic">' + sources + img + '</picture>';
+  }
+  function bgStyle(url) {
+    var raw = tileImgSrc(url);
+    var info = srcInfo(raw);
+    var basic = "url('" + h(raw) + "')";
+    if (!info || !(info[2] & 3)) return 'background-image:' + basic;
+    var stem = stemOf(raw);
+    var parts = [];
+    if (info[2] & 1) parts.push("url('" + h(stem + '.avif') + "') type('image/avif')");
+    if (info[2] & 2) parts.push("url('" + h(stem + '.webp') + "') type('image/webp')");
+    var kind = /\.png(\?|$)/i.test(raw) ? 'image/png' : 'image/jpeg';
+    parts.push("url('" + h(raw) + "') type('" + kind + "')");
+    return 'background-image:' + basic + ';background-image:image-set(' + parts.join(',') + ')';
+  }
   function shotLink(t, i) {
     var href = t.href || '#/';
     var ext = t.ext || /^https?:|^mailto:/i.test(href);
@@ -314,8 +377,7 @@
     var cls = 'shot' + (cap ? ' has-cap' : '');
     var alt = cap && t.title ? '' : (t.alt || '');
     var eager = !(i >= 2);
-    var pri = eager ? ' fetchpriority="high"' : '';
-    return '<a class="' + cls + '" href="' + h(href) + '"' + open + '><img src="' + h(tileImgSrc(t.img)) + '" alt="' + h(alt) + '" width="1600" height="900" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async"' + pri + '>' + cap + '</a>';
+    return '<a class="' + cls + '" href="' + h(href) + '"' + open + '>' + pictureTag(t.img, { alt: alt, eager: eager, preload: eager, w: 1600, h: 900 }) + cap + '</a>';
   }
   function shotGrid(items) {
     return '<div class="shot-grid" id="hubShots">' + (items || []).map(function (t, i) { return shotLink(t, i); }).join('') + '</div>';
@@ -417,7 +479,7 @@
     var ev = upcomingEvents();
     if (!ev.length) return '<p class="note" style="text-align:center">No upcoming free C.A.R. or CVAR events in the next 30 days.</p>';
     return '<div class="grid-2">' + ev.map(function (e) {
-      return '<a class="event" href="' + h(e.href) + '" target="_blank" rel="noopener" style="background-image:url(\'' + h(e.img) + '\')">' +
+      return '<a class="event" href="' + h(e.href) + '" target="_blank" rel="noopener" style="' + bgStyle(e.img) + '">' +
         '<div class="cap"><div class="date">' + h(e.mon) + '<b>' + h(e.day) + '</b></div>' +
         '<div class="dash"></div><h3>' + h(e.title) + '</h3><p>' + h(e.meta) + '</p></div></a>';
     }).join('') + '</div>';
@@ -1989,10 +2051,22 @@
     var u = user || {};
     return String(u.id || u.userId || u.uid || u.email || u.username || '').toLowerCase();
   }
+  function stored(key) {
+    var raw = null;
+    try { raw = sessionStorage.getItem(key); } catch (e) {}
+    if (raw) return raw;
+    try { raw = localStorage.getItem(key); } catch (e2) {}
+    if (raw) { try { sessionStorage.setItem(key, raw); } catch (e3) {} }
+    return raw;
+  }
+  function keep(key, value) {
+    try { sessionStorage.setItem(key, value); } catch (e) {}
+    try { localStorage.setItem(key, value); } catch (e2) {}
+  }
   function readBind() {
     if (!S.token) return null;
     try {
-      var b = JSON.parse(sessionStorage.getItem('enesma_hub_bind') || 'null');
+      var b = JSON.parse(stored('enesma_hub_bind') || 'null');
       if (!b || !b.uid || b.th !== tokenHash(S.token)) return null;
       return b;
     } catch (e) { return null; }
@@ -2001,7 +2075,7 @@
     var b = readBind();
     if (!b) return null;
     try {
-      var data = JSON.parse(sessionStorage.getItem('enesma_hub_c:' + b.uid) || 'null');
+      var data = JSON.parse(stored('enesma_hub_c:' + b.uid) || 'null');
       if (!data || typeof data !== 'object') return null;
       return data;
     } catch (e) { return null; }
@@ -2010,9 +2084,7 @@
     var uid = userKey(S.user);
     if (!uid || !S.token) return;
     var name = S.user.name || [S.user.firstName, S.user.lastName].filter(Boolean).join(' ') || S.user.email || '';
-    try {
-      sessionStorage.setItem('enesma_hub_bind', JSON.stringify({ uid: uid, th: tokenHash(S.token), name: name }));
-    } catch (e) {}
+    keep('enesma_hub_bind', JSON.stringify({ uid: uid, th: tokenHash(S.token), name: name }));
   }
   function writeCache(content) {
     var uid = userKey(S.user);
@@ -2021,7 +2093,13 @@
       uid = b && b.uid;
     }
     if (!uid || !S.token || !content) return;
-    function put(obj) { sessionStorage.setItem('enesma_hub_c:' + uid, JSON.stringify(obj)); }
+    function put(obj) {
+      var s = JSON.stringify(obj);
+      var ok = false;
+      try { sessionStorage.setItem('enesma_hub_c:' + uid, s); ok = true; } catch (e) {}
+      try { localStorage.setItem('enesma_hub_c:' + uid, s); ok = true; } catch (e2) {}
+      if (!ok) throw new Error('quota');
+    }
     try { put(content); }
     catch (e) {
       var slim = {};
