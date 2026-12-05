@@ -1,0 +1,160 @@
+name: Mobile
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Android SDK
+        run: |
+          if [ -z "${ANDROID_SDK_ROOT:-}" ]; then
+            echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
+            echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+            mkdir -p "$HOME/android-sdk/cmdline-tools"
+            curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+            unzip -q /tmp/cmdtools.zip -d /tmp/cmdline-tools-src
+            rm -rf "$HOME/android-sdk/cmdline-tools/latest"
+            mv /tmp/cmdline-tools-src/cmdline-tools "$HOME/android-sdk/cmdline-tools/latest"
+          fi
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "emulator" "system-images;android-34;aosp_atd;x86_64"
+          if [ ! -e "$SDK/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDK/platforms/android-37"
+          fi
+      - name: Policy tests
+        working-directory: mobile
+        run: node --test url-policy.test.mjs oauth-return.test.mjs
+      - name: Sync and unit tests
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync android
+          cd android
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug
+      - name: Release AAB
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ci.keystore" -alias ci -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass ci-only -keypass ci-only \
+              -dname "CN=ENESMA CI, OU=CI, O=ENESMA Realty, L=CI, ST=CA, C=US"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/ci.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=ci-only" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=ci" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=ci-only" >> "$GITHUB_ENV"
+          fi
+          ./gradlew :app:bundleRelease
+      - name: Emulator
+        continue-on-error: true
+        working-directory: mobile/android
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n hub -k "system-images;android-34;aosp_atd;x86_64" --device pixel_6 --force
+          nohup "$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$SDK/platform-tools/adb" wait-for-device
+          for i in $(seq 1 40); do
+            boot=$("$SDK/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$boot" = "1" ]; then break; fi
+            sleep 5
+          done
+          "$SDK/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
+          "$SDK/platform-tools/adb" shell am start -n com.enesmarealty.agenthub/.MainActivity
+          sleep 18
+          mkdir -p "$GITHUB_WORKSPACE/screenshots"
+          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-login.png"
+          "$SDK/platform-tools/adb" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd signin
+          sleep 6
+          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-signin.png"
+          "$SDK/platform-tools/adb" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd open --es extra "https://drive.google.com/"
+          sleep 3
+          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-external.png"
+          "$SDK/platform-tools/adb" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd offline
+          sleep 1
+          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-offline.png"
+          "$SDK/platform-tools/adb" logcat -d -s ENESMA:I > "$GITHUB_WORKSPACE/screenshots/android-log.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
+            screenshots/
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Sync
+        working-directory: mobile
+        run: npm ci && npx cap sync ios
+      - name: Simulator build
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Boot and capture
+        working-directory: mobile/ios/App
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+          echo "Simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -type d -name "App.app" | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.enesmarealty.agenthub
+          sleep 18
+          mkdir -p "$GITHUB_WORKSPACE/screenshots"
+          xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/screenshots/ios-login.png"
+          xcrun simctl openurl "$UDID" "enesmahub://offline"
+          sleep 2
+          xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/screenshots/ios-offline.png"
+          xcrun simctl openurl "$UDID" "enesmahub://online"
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/screenshots/ios-online.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: screenshots/
+          if-no-files-found: error
