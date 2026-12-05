@@ -1,0 +1,13 @@
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+ios/App/build/
+ios/DerivedData/
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
