@@ -108,9 +108,11 @@
     if (chip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); }
   });
   // Make the chip look and act like a button without touching app.js.
-  new MutationObserver(function () {
+  function armChip() {
     var c = d.querySelector('.user-chip:not([data-pf])');
     if (c) { c.setAttribute('data-pf', '1'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('title', 'My Profile'); }
-  }).observe(d.documentElement, { childList: true, subtree: true });
+  }
+  new MutationObserver(armChip).observe(d.documentElement, { childList: true, subtree: true });
+  armChip();
   w.HubProfile = { open: open };
 })(window, document);

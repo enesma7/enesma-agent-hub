@@ -63,6 +63,11 @@
     return state.agents;
   }
   var loadToken = 0;
+  function reenrich() {
+    if (state.status !== 'ready') return state.agents;
+    state.agents = state.agents.map(enrich);
+    return state.agents;
+  }
   function load(force) {
     if (!force && state.status === 'ready') return Promise.resolve(state.agents);
     if (!force && pending) return pending;
@@ -155,6 +160,7 @@
   window.HubRoster = {
     state: state,
     load: load,
+    reenrich: reenrich,
     agents: function () { return state.agents.slice(); },
     bySlug: function (slug) { return bySlug(state.agents, slug); },
     isAdmin: isAdmin,
