@@ -1,8 +1,9 @@
 # ENESMA Agent Hub (`agent.enesmarealty.com`)
 
-Second GitHub Pages site for **Path B** of the Agent Hub cutover. It publishes the Hub files from [`enesma7/enesma-app`](https://github.com/enesma7/enesma-app) `hub/` at the **root**, so `https://agent.enesmarealty.com/` can become the signed-in Hub login without changing `app.enesmarealty.com`.
+GitHub Pages publishes **this repository** (`main`, site root) at `https://agent.enesmarealty.com/`. The live site is this repo: `CNAME` is `agent.enesmarealty.com`, and the pages GitHub serves match the files here.
 
-Source of truth: `https://github.com/enesma7/enesma-app/tree/main/hub`  
+An earlier cutover note treated [`enesma7/enesma-app`](https://github.com/enesma7/enesma-app) `hub/` as the source and described copying it into this repo. That copy is not what Pages serves. Edit the Hub here.
+
 This repo’s only Pages custom domain: `agent.enesmarealty.com`  
 Pages source: `main` branch, site root (`/`)
 
@@ -25,9 +26,7 @@ The chooser and install landings keep their current URLs and behavior. After the
 
 ## Sync
 
-A GitHub Actions workflow that copies publishable files from `enesma-app/hub` every 30 minutes (and on `workflow_dispatch`) is saved as [`docs/sync-from-enesma-app.yml`](docs/sync-from-enesma-app.yml). The token used to create this repo does not have the `workflow` scope, so the file is not yet in `.github/workflows/`. To enable automatic sync, copy it there (or upload it in the Actions UI) with an account that can manage workflows. It does not copy `CUTOVER.md`, `agent-rewrite-worker.js`, or `LAYOUT-SPEC.md`, and it never overwrites this README, `404.html`, or `hub/index.html`.
-
-Until that workflow is enabled, re-copy the publishable files from `enesma-app/hub` after Hub changes (everything except those docs files), and keep the root `CNAME` as `agent.enesmarealty.com`.
+[`docs/sync-from-enesma-app.yml`](docs/sync-from-enesma-app.yml) is an old draft that would copy files from `enesma-app/hub`. It is not installed, and it is not what GitHub Pages serves. Do not enable it and do not copy `enesma-app/hub` over this repo. Keep the root `CNAME` as `agent.enesmarealty.com`.
 
 `404.html` turns old pretty URLs (`/compliance`, `/refer`, and `/hub/…`) into Hub hash routes (`/#/compliance`, and so on).
 

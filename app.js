@@ -197,9 +197,10 @@
       else document.title = 'AGENT HUB · ENESMA Realty';
     }
   }
+  var cachedName = '';
   function userName() {
     var u = S.user || {};
-    return u.name || [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || 'Agent';
+    return u.name || [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || cachedName || 'Agent';
   }
   function upcomingEvents() {
     var now = Date.now();
@@ -288,7 +289,15 @@
         '</div>' +
       '</nav></header>';
   }
-  function shotLink(t) {
+  function tileImgSrc(url) {
+    var s = String(url || '');
+    if (!s || /[?&]v=/.test(s)) return s;
+    if (/(?:^|\/)assets\/tiles\/(?:broker|calculators-cap-rate|calculators-flip|compliance|hotline|training)\.jpg(?:$|\?)/i.test(s) || /(?:^|\/)assets\/sites\/home-(?:02|04|08|09)\.jpg(?:$|\?)/i.test(s)) {
+      return s + (s.indexOf('?') >= 0 ? '&' : '?') + 'v=3';
+    }
+    return s;
+  }
+  function shotLink(t, i) {
     var href = t.href || '#/';
     var ext = t.ext || /^https?:|^mailto:/i.test(href);
     var open = ext ? ' target="_blank" rel="noopener"' : '';
@@ -304,10 +313,12 @@
     }
     var cls = 'shot' + (cap ? ' has-cap' : '');
     var alt = cap && t.title ? '' : (t.alt || '');
-    return '<a class="' + cls + '" href="' + h(href) + '"' + open + '><img src="' + h(t.img) + '" alt="' + h(alt) + '">' + cap + '</a>';
+    var eager = !(i >= 2);
+    var pri = eager ? ' fetchpriority="high"' : '';
+    return '<a class="' + cls + '" href="' + h(href) + '"' + open + '><img src="' + h(tileImgSrc(t.img)) + '" alt="' + h(alt) + '" width="1600" height="900" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async"' + pri + '>' + cap + '</a>';
   }
   function shotGrid(items) {
-    return '<div class="shot-grid">' + (items || []).map(shotLink).join('') + '</div>';
+    return '<div class="shot-grid" id="hubShots">' + (items || []).map(function (t, i) { return shotLink(t, i); }).join('') + '</div>';
   }
   function templateBars(items) {
     return '<div class="tpl-bars">' + (items || []).map(function (t) {
@@ -397,21 +408,25 @@
   }
   function heroVideos() {
     return '<div class="hero-videos" aria-hidden="true">' +
-      '<video class="on" autoplay muted playsinline webkit-playsinline preload="auto"></video>' +
+      '<video class="on" autoplay muted playsinline webkit-playsinline preload="none"></video>' +
       '<video muted playsinline webkit-playsinline preload="none"></video>' +
       '</div>';
   }
-  function pageHome() {
+  function eventsInner() {
+    if (!privHave) return '';
     var ev = upcomingEvents();
-    var evHtml = ev.length ? ev.map(function (e) {
+    if (!ev.length) return '<p class="note" style="text-align:center">No upcoming free C.A.R. or CVAR events in the next 30 days.</p>';
+    return '<div class="grid-2">' + ev.map(function (e) {
       return '<a class="event" href="' + h(e.href) + '" target="_blank" rel="noopener" style="background-image:url(\'' + h(e.img) + '\')">' +
         '<div class="cap"><div class="date">' + h(e.mon) + '<b>' + h(e.day) + '</b></div>' +
         '<div class="dash"></div><h3>' + h(e.title) + '</h3><p>' + h(e.meta) + '</p></div></a>';
-    }).join('') : '<p class="note" style="text-align:center">No upcoming free C.A.R. or CVAR events in the next 30 days.</p>';
+    }).join('') + '</div>';
+  }
+  function pageHome() {
     return '<section class="hero">' + heroVideos() + '<img class="lockup" src="assets/hero-lockup.png" alt="ENESMA Realty Agent Hub. Underpromise &amp; Overdeliver."></section>' +
       '<section class="section"><div class="wrap">' + sectionHead('Agent Resources', 'Forms, tools, and support to help you close with confidence.') + shotGrid(C.site && C.site.home) + '</div></section>' +
       '<section class="section" style="padding-top:0"><div class="wrap">' + sectionHead('Upcoming Events', '') +
-      (ev.length ? '<div class="grid-2">' + evHtml + '</div>' : evHtml) + '</div></section>' +
+      '<div id="hubEvents">' + eventsInner() + '</div></div></section>' +
       '<div class="pills" aria-label="Add the Hub">' +
       '<a class="pill" href="' + h(CFG.ADD_IOS) + '" target="_blank" rel="noopener"><img src="assets/add-iphone.png" width="1169" height="229" alt="Add to iPhone"></a>' +
       '<a class="pill" href="' + h(CFG.ADD_ANDROID) + '" target="_blank" rel="noopener"><img src="assets/add-android.png" width="1169" height="229" alt="Add to Android"></a>' +
@@ -426,7 +441,7 @@
   }
   function pageLegal() {
     var L = C.legal || {};
-    if (!L.items) return pageHero('C.A.R. LEGAL HOTLINE', 'assets/banners/compliance.jpg') + privateMissing();
+    if (!L.items) return pageHero('C.A.R. LEGAL HOTLINE', 'assets/banners/compliance.jpg') + whenPrivate(privateMissing());
     var qa = (L.items || []).map(function (it) {
       return '<h3>' + h(it.q) + '</h3>' + it.a;
     }).join('');
@@ -442,7 +457,7 @@
     return pageHero('OFFICE DOCUMENTS', 'assets/banners/compliance.jpg') + privateGrid(C.site && C.site.officeDocs);
   }
   function pagePolicies() {
-    if (!window.HUB_POLICIES || typeof window.HUB_POLICIES !== 'string') return privateMissing();
+    if (!window.HUB_POLICIES || typeof window.HUB_POLICIES !== 'string') return whenPrivate(privateMissing());
     return '<section class="section"><div class="wrap policy-doc">' + HubPolicy.present(window.HUB_POLICIES, C) + '</div></section>';
   }
   // Signed W-9: served only to signed-in users by the TC API (hubW9). Never a public file.
@@ -503,21 +518,48 @@
   // Brokerage-internal Hub content comes from the TC API (hubPrivate) after sign-in, not from public files.
   // policies, policies2, policies3, … are joined into window.HUB_POLICIES. There is no key whitelist.
   var privLoaded = false;
-  function applyPrivate(c) {
+  var privHave = false;
+  var privFailed = false;
+  var pendingContent = null;
+  var tilesMarked = false;
+  var privFlight = null;
+  function applyPrivate(c, fromNetwork) {
     var box = { policies: window.HUB_POLICIES, C: C };
     HubPolicy.applyTo(c, box);
     window.HUB_POLICIES = box.policies;
-    privLoaded = true;
+    privHave = true;
+    if (fromNetwork) {
+      privLoaded = true;
+      privFailed = false;
+    }
+    if (window.HubRoster && HubRoster.reenrich) {
+      try { HubRoster.reenrich(); } catch (e) {}
+    }
   }
-  function readyPrivate() {
-    if (privLoaded || !S.token) return Promise.resolve();
-    return Auth.api('hubPrivate').then(function (d) { if (d && d.content) applyPrivate(d.content); }).catch(function () {});
+  function wipePrivateMemory() {
+    privLoaded = false;
+    privHave = false;
+    privFailed = false;
+    pendingContent = null;
+    cachedName = '';
+    tilesMarked = false;
+    Object.keys(C).forEach(function (k) { delete C[k]; });
+    window.HUB_POLICIES = '';
+  }
+  function loadErrorHtml(id) {
+    return '<div class="hub-retry"><p>Couldn\'t load</p><button type="button" class="btn" id="' + (id || 'hubRetry') + '">Retry</button></div>';
+  }
+  function whenPrivate(readyHtml) {
+    if (privHave) return readyHtml;
+    if (privFailed) return '<section class="section"><div class="wrap">' + loadErrorHtml() + '</div></section>';
+    return '<section class="section"><div class="wrap"><div class="shot-grid" id="hubShots"></div></div></section>';
   }
   function privateMissing() {
     return '<section class="section"><div class="wrap" style="text-align:center"><p>This section is for signed-in ENESMA agents and couldn’t load right now. Please refresh the page, or sign out and sign in again.</p></div></section>';
   }
   function privateGrid(items) {
-    return items && items.length ? '<section class="section"><div class="wrap">' + shotGrid(items) + '</div></section>' : privateMissing();
+    if (items && items.length) return '<section class="section"><div class="wrap">' + shotGrid(items) + '</div></section>';
+    return whenPrivate(privateMissing());
   }
   function pageMarketing() {
     var colors = (C.colors || []).map(function (c) {
@@ -1112,7 +1154,7 @@
   function pageRefer() {
     var R = C.refer || {};
     if (R.html) return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') + '<section class="section"><div class="wrap refer">' + R.html + '</div></section>';
-    return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') + privateMissing();
+    return pageHero('REFER AN AGENT', 'assets/banners/refer.jpg') + whenPrivate(privateMissing());
   }
   function rosterInitials(name) {
     var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -1348,7 +1390,14 @@
 
   function bindRoster() {
     var root = qs('#rosterMount');
-    if (!root || !window.HubRoster) return;
+    if (!root) return;
+    if (!window.HubRoster) {
+      root.innerHTML = '<div class="boot"><span class="spin"></span>Loading Agents…</div>';
+      ensureRoster().then(function () {
+        if (qs('#rosterMount') === root && window.HubRoster) bindRoster();
+      });
+      return;
+    }
     var view = root.getAttribute('data-view');
     var slug = root.getAttribute('data-slug') || '';
     function showLoading() {
@@ -1429,6 +1478,7 @@
       paintList();
     }
     function paint() {
+      fillAgentMenu();
       if (HubRoster.state.status === 'error' && !HubRoster.agents().length) return showError();
       if (view === 'agent') return paintProfile(HubRoster.bySlug(slug));
       paintListShell();
@@ -1467,7 +1517,23 @@
       });
     });
     bindRoster();
-    if (qs('#signOut')) qs('#signOut').onclick = function () { Auth.signOut(); renderLogin(); };
+    bindHubRetry();
+    qsa('.drop').forEach(function (drop) {
+      if (!qs('a.link[href="#/agents"]', drop)) return;
+      drop.addEventListener('pointerenter', function () { kickRoster(); });
+    });
+    var nav = qs('#nav');
+    if (nav) nav.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a');
+      if (!a) return;
+      if (top) top.classList.remove('nav-open');
+      qsa('.drop.open').forEach(function (node) { node.classList.remove('open'); });
+    });
+    if (qs('#signOut')) qs('#signOut').onclick = function () {
+      wipePrivateMemory();
+      Auth.signOut();
+      renderLogin();
+    };
     if (qs('#searchBtn')) qs('#searchBtn').onclick = function () { searchOpen = true; renderApp(); };
     if (qs('#searchScrim')) {
       qs('#searchScrim').onclick = function (e) { if (e.target.id === 'searchScrim') { searchOpen = false; renderApp(); } };
@@ -1483,6 +1549,14 @@
         }).join('') || '<p class="note">No matching pages.</p>';
       }
       input.oninput = run; run();
+      ensureRoster().then(function () {
+        if (!searchOpen || !window.HubRoster) return;
+        if (HubRoster.state.status === 'ready') { run(); return; }
+        HubRoster.load().then(function () {
+          if (searchOpen && qs('#searchIn')) run();
+          fillAgentMenu();
+        }).catch(function () {});
+      });
       input.focus();
       qsa('#searchHits a').forEach(function (a) {
         if (a.getAttribute('href').charAt(0) === '#') a.addEventListener('click', function () { searchOpen = false; });
@@ -1658,10 +1732,16 @@
       v.autoplay = false;
       v.removeAttribute('autoplay');
     }
-    function arm(el, src) {
+    function heroSavesData() {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return false;
+      if (c.saveData) return true;
+      return c.effectiveType === 'slow-2g' || c.effectiveType === '2g';
+    }
+    function arm(el, src, preload) {
       silence(el);
-      el.preload = 'auto';
-      if (el._heroSrc === src) return;
+      el.preload = preload || 'none';
+      if (el._heroSrc === src && el.getAttribute('src')) return;
       el._heroSrc = src;
       el.src = src;
       function hold() {
@@ -1685,6 +1765,12 @@
       }
       return p;
     }
+    var warmedNext = false;
+    function warmNext() {
+      if (warmedNext || heroSavesData()) return;
+      warmedNext = true;
+      arm(slots[1], clips[clipAt[1]], 'auto');
+    }
     function goNext() {
       if (fading || box.classList.contains('off')) return;
       fading = true;
@@ -1692,6 +1778,7 @@
       var incoming = outgoing ? 0 : 1;
       var incomingClip = clipAt[incoming];
       var next = slots[incoming];
+      if (!next.getAttribute('src')) arm(next, clips[clipAt[incoming]], 'auto');
       next.style.zIndex = String(++stackZ);
       next.classList.remove('on');
       void next.offsetWidth;
@@ -1704,7 +1791,7 @@
         prev.classList.remove('on');
         try { prev.pause(); } catch (e) {}
         var follow = (incomingClip + 1) % clips.length;
-        arm(prev, clips[follow]);
+        arm(prev, clips[follow], 'auto');
         clipAt[outgoing] = follow;
         fading = false;
       }, fadeMs);
@@ -1722,26 +1809,48 @@
       };
       v.onended = function () { if (v === slots[active]) goNext(); };
     });
-    arm(slots[0], clips[0]);
-    arm(slots[1], clips[clipAt[1]]);
-    box.classList.remove('off');
-    slots[0].classList.add('on');
-    slots[1].classList.remove('on');
+    function showPoster() {
+      var poster = 'assets/hero/hero-poster.jpg?v=1';
+      slots.forEach(function (v) {
+        silence(v);
+        v.preload = 'none';
+        v.removeAttribute('src');
+        v.poster = poster;
+      });
+      box.classList.remove('off');
+      slots[0].classList.add('on');
+      slots[1].classList.remove('on');
+    }
     function startHero() {
       if (!qs('.hero-videos')) return;
+      if (!slots[active].getAttribute('src')) arm(slots[active], clips[clipAt[active]], 'auto');
       play(slots[active]);
+    }
+    function beginClips() {
+      if (!qs('.hero-videos')) return;
+      if (heroSavesData()) { showPoster(); return; }
+      arm(slots[0], clips[0], 'auto');
+      slots[1].preload = 'none';
+      slots[1].removeAttribute('src');
+      box.classList.remove('off');
+      slots[0].classList.add('on');
+      slots[1].classList.remove('on');
+      slots[0].addEventListener('playing', warmNext);
+      startHero();
     }
     if (qs('.brand-intro')) {
       slots.forEach(function (v) {
+        v.preload = 'none';
         v.removeAttribute('autoplay');
+        v.removeAttribute('src');
         try { v.pause(); } catch (e) {}
       });
       document.addEventListener('enesma-intro-done', function onIntro() {
         document.removeEventListener('enesma-intro-done', onIntro);
-        startHero();
+        beginClips();
       });
     } else {
-      startHero();
+      beginClips();
     }
     if (hero) {
       hero.addEventListener('click', function () {
@@ -1755,10 +1864,68 @@
         if (!vis) {
           if (hero && hero.getBoundingClientRect().height < 8) return;
           slots.forEach(function (v) { try { v.pause(); } catch (e) {} });
-        } else if (!qs('.brand-intro')) play(slots[active]);
+        } else if (!qs('.brand-intro') && !heroSavesData()) play(slots[active]);
       }, { threshold: 0.2 });
       io.observe(qs('.hero'));
     }
+  }
+  function bindHubRetry() {
+    var b = qs('#hubRetry');
+    if (!b || b.dataset.bound) return;
+    b.dataset.bound = '1';
+    b.onclick = function () {
+      b.disabled = true;
+      refreshPrivate();
+    };
+  }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var found = document.querySelector('script[src="' + src + '"]');
+      if (found && found.getAttribute('data-loaded') === '1') { resolve(); return; }
+      var s = found || document.createElement('script');
+      function ok() { s.setAttribute('data-loaded', '1'); resolve(); }
+      function bad() {
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error('load'));
+      }
+      s.addEventListener('load', ok);
+      s.addEventListener('error', bad);
+      if (!found) {
+        s.src = src;
+        document.head.appendChild(s);
+      }
+    });
+  }
+  var calcsPromise = null;
+  function ensureCalcs() {
+    if (window.HubCalcs && window.ENESMAMortgage) return Promise.resolve();
+    if (calcsPromise) return calcsPromise;
+    calcsPromise = loadScript('mortgage-math.js?v=1').then(function () {
+      return loadScript('calculators.js?v=4');
+    }).catch(function (err) {
+      calcsPromise = null;
+      throw err;
+    });
+    return calcsPromise;
+  }
+  function mountCalc(stage) {
+    var key = stage.getAttribute('data-calc');
+    ensureCalcs().then(function () {
+      if (!stage.isConnected) return;
+      var host = qs('#calc-host');
+      var mount = window.HubCalcs && HubCalcs[key];
+      if (mount && host) mount(host);
+    }).catch(function () {
+      var host = qs('#calc-host');
+      if (!host || !stage.isConnected) return;
+      host.innerHTML = loadErrorHtml('calcRetry');
+      var b = qs('#calcRetry', host);
+      if (b) b.onclick = function () {
+        b.disabled = true;
+        calcsPromise = null;
+        mountCalc(stage);
+      };
+    });
   }
   function renderApp() {
     clearHolidayBindings();
@@ -1772,21 +1939,229 @@
     bindW9();
     bindFile();
     var stage = qs('[data-calc]');
-    if (stage && window.HubCalcs) {
-      var mount = HubCalcs[stage.getAttribute('data-calc')];
-      var host = qs('#calc-host');
-      if (mount && host) mount(host);
-    }
+    if (stage) mountCalc(stage);
     window.scrollTo(0, 0);
     syncHomeScreen();
+    stampHome();
+    markTiles();
   }
-  function readyRoster() {
-    if (!window.HubRoster) return Promise.resolve();
-    return HubRoster.load().catch(function () {});
+  function ensureRoster() {
+    if (window.HubRoster) return Promise.resolve();
+    if (ensureRoster.p) return ensureRoster.p;
+    ensureRoster.p = new Promise(function (resolve) {
+      var n = 0;
+      var timer = setInterval(function () {
+        n += 1;
+        if (window.HubRoster || n > 150) {
+          clearInterval(timer);
+          ensureRoster.p = null;
+          resolve();
+        }
+      }, 20);
+    });
+    return ensureRoster.p;
+  }
+  function fillAgentMenu() {
+    if (!window.HubRoster) return;
+    qsa('.drop').forEach(function (drop) {
+      if (!qs('a.link[href="#/agents"]', drop)) return;
+      var menu = qs('.drop-menu', drop);
+      if (menu) menu.innerHTML = agentMenu();
+    });
+  }
+  function kickRoster() {
+    return ensureRoster().then(function () {
+      if (!window.HubRoster) return;
+      if (HubRoster.state.status === 'ready') { fillAgentMenu(); return; }
+      return HubRoster.load().then(function () { fillAgentMenu(); }).catch(function () {});
+    });
+  }
+  function perfMark(name) {
+    try { performance.mark(name); } catch (e) {}
+  }
+  function tokenHash(tok) {
+    var hsh = 5381;
+    var s = String(tok || '');
+    for (var i = 0; i < s.length; i++) hsh = ((hsh << 5) + hsh + s.charCodeAt(i)) | 0;
+    return (hsh >>> 0).toString(36);
+  }
+  function userKey(user) {
+    var u = user || {};
+    return String(u.id || u.userId || u.uid || u.email || u.username || '').toLowerCase();
+  }
+  function readBind() {
+    if (!S.token) return null;
+    try {
+      var b = JSON.parse(sessionStorage.getItem('enesma_hub_bind') || 'null');
+      if (!b || !b.uid || b.th !== tokenHash(S.token)) return null;
+      return b;
+    } catch (e) { return null; }
+  }
+  function readCache() {
+    var b = readBind();
+    if (!b) return null;
+    try {
+      var data = JSON.parse(sessionStorage.getItem('enesma_hub_c:' + b.uid) || 'null');
+      if (!data || typeof data !== 'object') return null;
+      return data;
+    } catch (e) { return null; }
+  }
+  function writeBind() {
+    var uid = userKey(S.user);
+    if (!uid || !S.token) return;
+    var name = S.user.name || [S.user.firstName, S.user.lastName].filter(Boolean).join(' ') || S.user.email || '';
+    try {
+      sessionStorage.setItem('enesma_hub_bind', JSON.stringify({ uid: uid, th: tokenHash(S.token), name: name }));
+    } catch (e) {}
+  }
+  function writeCache(content) {
+    var uid = userKey(S.user);
+    if (!uid) {
+      var b = readBind();
+      uid = b && b.uid;
+    }
+    if (!uid || !S.token || !content) return;
+    function put(obj) { sessionStorage.setItem('enesma_hub_c:' + uid, JSON.stringify(obj)); }
+    try { put(content); }
+    catch (e) {
+      var slim = {};
+      Object.keys(content).forEach(function (k) {
+        if (/^policies\d*$/.test(k)) return;
+        slim[k] = content[k];
+      });
+      try { put(slim); } catch (e2) {}
+    }
+  }
+  function maybeWriteCache() {
+    if (!pendingContent || !S.token || !userKey(S.user)) return;
+    writeBind();
+    writeCache(pendingContent);
+  }
+  function htmlSig(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) n = (n * 33 + s.charCodeAt(i)) | 0;
+    return String(s.length) + ':' + String(n);
+  }
+  function markTiles() {
+    if (tilesMarked || !qs('#hubShots a')) return;
+    tilesMarked = true;
+    perfMark('hub:tiles');
+    try { performance.measure('hub:tiles', 'hub:boot', 'hub:tiles'); } catch (e) {}
+  }
+  function stampHome() {
+    if (path() !== '/') return;
+    var grid = qs('#hubShots');
+    if (grid && !grid.getAttribute('data-sig')) {
+      var html = ((C.site && C.site.home) || []).map(function (t, i) { return shotLink(t, i); }).join('');
+      grid.setAttribute('data-sig', htmlSig(html));
+    }
+    var ev = qs('#hubEvents');
+    if (ev && !ev.getAttribute('data-sig')) ev.setAttribute('data-sig', htmlSig(eventsInner()));
+  }
+  function fillHomeShots() {
+    var grid = qs('#hubShots');
+    if (!grid || path() !== '/') return;
+    if (!privHave && privFailed) {
+      grid.innerHTML = loadErrorHtml();
+      grid.removeAttribute('data-sig');
+      bindHubRetry();
+      return;
+    }
+    var html = ((C.site && C.site.home) || []).map(function (t, i) { return shotLink(t, i); }).join('');
+    var sig = htmlSig(html);
+    if (grid.getAttribute('data-sig') !== sig) {
+      grid.innerHTML = html;
+      grid.setAttribute('data-sig', sig);
+    }
+    var ev = qs('#hubEvents');
+    if (ev) {
+      var evHtml = eventsInner();
+      var evSig = htmlSig(evHtml);
+      if (ev.getAttribute('data-sig') !== evSig) {
+        ev.innerHTML = evHtml;
+        ev.setAttribute('data-sig', evSig);
+      }
+    }
+    markTiles();
+  }
+  function paintUser() {
+    var chip = qs('.user-chip');
+    if (!chip) return;
+    var name = userName();
+    if (chip.textContent !== name) chip.textContent = name;
+  }
+  function paintAfterPrivate() {
+    if (!S.token || view !== 'app') return;
+    if (path() === '/' && qs('.hero-videos')) {
+      fillHomeShots();
+      paintUser();
+      return;
+    }
+    if (searchOpen) return;
+    renderApp();
+  }
+  function showLoadError() { fillHomeShots(); }
+  function fetchPrivateOnce() {
+    return Auth.api('hubPrivate').then(function (d) {
+      if (!d || !d.content || typeof d.content !== 'object') throw new Error('empty');
+      return d.content;
+    });
+  }
+  function refreshPrivate() {
+    if (!S.token) return Promise.resolve();
+    if (privFlight) return privFlight;
+    privFlight = fetchPrivateOnce().catch(function () { return fetchPrivateOnce(); }).then(function (content) {
+      privFlight = null;
+      if (!S.token) return;
+      pendingContent = content;
+      applyPrivate(content, true);
+      maybeWriteCache();
+      paintAfterPrivate();
+    }).catch(function () {
+      privFlight = null;
+      if (!S.token || privHave) return;
+      privFailed = true;
+      if (view !== 'app') return;
+      if (path() === '/' && qs('.hero-videos')) showLoadError();
+      else if (!searchOpen) renderApp();
+    });
+    return privFlight;
+  }
+  function paintSignedInShell() {
+    if (!S.token) return;
+    var bind = readBind();
+    if (bind && bind.name) cachedName = bind.name;
+    var cached = readCache();
+    if (cached) applyPrivate(cached, false);
+    renderApp();
+    perfMark('hub:shell');
+    try { performance.measure('hub:shell', 'hub:boot', 'hub:shell'); } catch (e) {}
+    markTiles();
+  }
+  var meFlight = null;
+  function openSession() {
+    if (!S.token) return;
+    if (!meFlight) {
+      meFlight = Auth.api('me').then(function (d) {
+        if (!S.token) return;
+        S.user = (d && d.user) || d;
+        cachedName = '';
+        maybeWriteCache();
+        paintUser();
+      }).catch(function (err) {
+        if (!S.token || (err && err.code === 'AUTH')) {
+          wipePrivateMemory();
+          renderLogin(err && err.code === 'AUTH' ? '' : ((err && err.message) || ''));
+        }
+      }).then(function () { meFlight = null; });
+    }
+    refreshPrivate();
   }
   function afterAuth() {
-    if (!location.hash || location.hash === '#/login') location.hash = '#/';
-    readyPrivate().then(function () { return readyRoster(); }).then(function () { renderApp(); });
+    var fix = !location.hash || location.hash === '#/login';
+    if (fix) location.hash = '#/';
+    openSession();
+    if (!fix) paintSignedInShell();
   }
 
   function onRoute() {
@@ -1806,16 +2181,12 @@
   window.addEventListener('hashchange', syncHomeScreen);
 
   function boot() {
+    perfMark('hub:boot');
     syncHomeScreen();
     Auth.bootSession();
     if (!S.token) { renderLogin(); return; }
-    Auth.api('me').then(function (d) {
-      S.user = (d && d.user) || d;
-      // Private content first: the roster merges profile details from it.
-      return readyPrivate().then(function () { return readyRoster(); });
-    }).then(function () { renderApp(); }).catch(function (err) {
-      renderLogin(err.code === 'AUTH' ? '' : err.message);
-    });
+    paintSignedInShell();
+    openSession();
   }
   boot();
 })();

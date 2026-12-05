@@ -16,8 +16,22 @@
   function clearCookie(n) {
     document.cookie = n + '=; Path=/; Max-Age=0; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '') + cookieDomain();
   }
+  // Hub content cached for the signed-in user lives only in sessionStorage.
+  // Drop it whenever the token goes away (sign out, or an AUTH failure).
+  function clearHubSessionCache() {
+    try {
+      var drop = [];
+      for (var i = 0; i < sessionStorage.length; i++) {
+        var k = sessionStorage.key(i);
+        if (!k) continue;
+        if (k === 'enesma_hub_bind' || k.indexOf('enesma_hub_c:') === 0) drop.push(k);
+      }
+      for (var j = 0; j < drop.length; j++) sessionStorage.removeItem(drop[j]);
+    } catch (e) { }
+  }
   function storeToken(tok) {
     S.token = tok || '';
+    if (!tok) clearHubSessionCache();
     try { sessionStorage.removeItem('hub_t'); } catch (e) { }
     if (tok) {
       try { sessionStorage.setItem('hub_t', tok); } catch (e) { }
