@@ -75,42 +75,54 @@ jobs:
             echo "RELEASE_KEY_PASSWORD=ci-only" >> "$GITHUB_ENV"
           fi
           ./gradlew :app:bundleRelease
-      - name: Emulator
-        continue-on-error: true
-        working-directory: mobile/android
-        run: |
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n hub -k "system-images;android-34;aosp_atd;x86_64" --device pixel_6 --force
-          nohup "$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          "$SDK/platform-tools/adb" wait-for-device
-          for i in $(seq 1 40); do
-            boot=$("$SDK/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            if [ "$boot" = "1" ]; then break; fi
-            sleep 5
-          done
-          "$SDK/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
-          "$SDK/platform-tools/adb" shell am start -n com.enesmarealty.agenthub/.MainActivity
-          sleep 18
-          mkdir -p "$GITHUB_WORKSPACE/screenshots"
-          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-login.png"
-          "$SDK/platform-tools/adb" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd signin
-          sleep 6
-          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-signin.png"
-          "$SDK/platform-tools/adb" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd open --es extra "https://drive.google.com/"
-          sleep 3
-          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-external.png"
-          "$SDK/platform-tools/adb" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd offline
-          sleep 1
-          "$SDK/platform-tools/adb" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-offline.png"
-          "$SDK/platform-tools/adb" logcat -d -s ENESMA:I > "$GITHUB_WORKSPACE/screenshots/android-log.txt"
-      - uses: actions/upload-artifact@v4
+      - name: Upload Android packages
+        uses: actions/upload-artifact@v4
         with:
-          name: android
+          name: android-packages
           path: |
             mobile/android/app/build/outputs/apk/debug/app-debug.apk
             mobile/android/app/build/outputs/bundle/release/app-release.aab
-            screenshots/
           if-no-files-found: error
+      - name: Emulator
+        continue-on-error: true
+        timeout-minutes: 12
+        working-directory: mobile/android
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          ADB="$SDK/platform-tools/adb"
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n hub -k "system-images;android-34;aosp_atd;x86_64" --device pixel_6 --force
+          nohup "$SDK/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 90 "$ADB" wait-for-device
+          boot=""
+          for i in $(seq 1 24); do
+            boot=$(timeout 15 "$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$boot" = "1" ]; then break; fi
+            sleep 5
+          done
+          if [ "$boot" != "1" ]; then
+            echo "Emulator did not boot."
+            tail -40 "$RUNNER_TEMP/emulator.log" || true
+            exit 1
+          fi
+          timeout 120 "$ADB" install -r app/build/outputs/apk/debug/app-debug.apk
+          timeout 20 "$ADB" shell am start -n com.enesmarealty.agenthub/.MainActivity
+          sleep 18
+          mkdir -p "$GITHUB_WORKSPACE/screenshots"
+          timeout 20 "$ADB" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-login.png"
+          timeout 20 "$ADB" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd signin
+          sleep 6
+          timeout 20 "$ADB" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-signin.png"
+          timeout 20 "$ADB" shell am broadcast -a com.enesmarealty.agenthub.DEBUG -p com.enesmarealty.agenthub --es cmd offline
+          sleep 1
+          timeout 20 "$ADB" exec-out screencap -p > "$GITHUB_WORKSPACE/screenshots/android-offline.png"
+          timeout 20 "$ADB" logcat -d -s ENESMA:I > "$GITHUB_WORKSPACE/screenshots/android-log.txt" || true
+      - name: Upload Android screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
 
   ios:
     runs-on: macos-latest
