@@ -217,6 +217,7 @@
   var params = new URLSearchParams(location.search), wantOpen = params.get('open') === 'connections', gret = params.get('code') && params.get('state') ? { code: params.get('code'), state: params.get('state') } : null, gdeny = params.get('error') && params.get('state');
   if (wantOpen || gret || gdeny) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } }
   function whenReady() {
+    if (w.__enesmaOAuthHandoff) return;
     if (!(wantOpen || gret || gdeny)) return;
     var tm = setInterval(function () {
       if (!(Auth.S && Auth.S.token && w.HubProfile && d.querySelector('.user-chip[data-pf]'))) return;

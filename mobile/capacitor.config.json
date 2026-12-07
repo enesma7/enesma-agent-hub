@@ -1,0 +1,29 @@
+{
+  "appId": "com.enesmarealty.agenthub",
+  "appName": "ENESMA Agent Hub",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "allowNavigation": [
+      "agent.enesmarealty.com",
+      "app.enesmarealty.com",
+      "apps.enesmarealty.com",
+      "www.enesmarealty.com",
+      "script.google.com",
+      "script.googleusercontent.com"
+    ]
+  },
+  "backgroundColor": "#000007",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
