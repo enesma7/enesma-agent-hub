@@ -32,4 +32,7 @@ assert(!/enesma7@gmail\.com/.test(conn + gb + css));
 // each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
 assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
 assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone number/.test(conn) && /Send test text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
+assert(html.includes('connections.js?v=3'), 'index.html cache-busts connections.js');
 console.log('connections static tests ok');
+const google = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'google-return.test.cjs')], { stdio: 'inherit' });
+if (google.status !== 0) process.exit(google.status || 1);

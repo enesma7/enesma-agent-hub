@@ -8,7 +8,7 @@ var SHELL = [
   "/connections.css?v=2",
   "/roster-public.js?v=3",
   "/roster.js?v=3",
-  "/connections.js?v=2",
+  "/connections.js?v=3",
   "/connections-grokbot.js?v=2",
   "/profile.js?v=3"
 ];
