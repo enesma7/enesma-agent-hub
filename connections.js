@@ -8,7 +8,7 @@
   var Auth = w.HubAuth; if (!Auth) return;
   var CFG = w.HUB || {};
   var REG = [], S = { cn: null, g: null, gErr: '', isAdmin: false };
-  var esTok = '';
+  var esTok = '', gRead = 0;
 
   function el(tag, attrs, kids) {
     var e = d.createElement(tag);
@@ -204,8 +204,15 @@
       });
     }
     function load() {
+      var seen = gRead;
       var p1 = Auth.api('connList').then(function (r) { S.cn = r; S.isAdmin = !!r.isAdmin; r.isAdmin = !!r.isAdmin; });
-      var p2 = esCall('gmailStatus').then(function (r) { S.g = r; S.gErr = ''; }, function (e) { S.g = null; S.gErr = e.message; });
+      var p2 = esCall('gmailStatus').then(function (r) {
+        if (seen !== gRead) return;
+        S.g = r; S.gErr = '';
+      }, function (e) {
+        if (seen !== gRead) return;
+        S.g = null; S.gErr = e.message;
+      });
       Promise.all([p1, p2]).then(draw).catch(function (e) { list.innerHTML = ''; list.appendChild(el('p', { class: 'pf-msg bad', text: e.message })); });
     }
     draw(); load();
@@ -216,21 +223,68 @@
   /* ------------------------------ Google return + deep link (works with profile.js) ------------------------------ */
   var params = new URLSearchParams(location.search), wantOpen = params.get('open') === 'connections', gret = params.get('code') && params.get('state') ? { code: params.get('code'), state: params.get('state') } : null, gdeny = params.get('error') && params.get('state');
   if (wantOpen || gret || gdeny) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { } }
+  /* profile.js mounts .cn only after profileGet. That is often slower than a few hundred milliseconds, and a second open() replaces the pane. */
+  var PANE_WAIT_MS = 120000;
+  var NOT_OPEN = 'Google sign-in could not finish because Connections did not open. Choose Connect Google to try again.';
+  function liveUi() {
+    var root = d.querySelector('.cn');
+    return root && root.__ui ? root.__ui : null;
+  }
+  function showLoose(text, bad) {
+    var host = d.querySelector('.pf-body') || d.body;
+    if (!host || !host.appendChild) return;
+    host.appendChild(el('p', { class: 'pf-msg' + (bad ? ' bad' : ' ok'), role: 'status', text: text }));
+  }
+  function paint(kind, text, refresh) {
+    var ui = liveUi();
+    if (!ui) return false;
+    ui[kind](text);
+    if (refresh) ui.refresh();
+    return true;
+  }
+  function paintWhenVisible(kind, text, refresh) {
+    if (paint(kind, text, refresh)) return;
+    var began = Date.now();
+    var wait = setInterval(function () {
+      if (paint(kind, text, refresh)) { clearInterval(wait); return; }
+      if (Date.now() - began >= PANE_WAIT_MS) { clearInterval(wait); showLoose(text, kind === 'err'); }
+    }, 250);
+  }
+  function googleDoneText(r) {
+    return r.calendar ? 'Google connected: email and calendar.' : 'Google email connected. Calendar was not allowed; choose Reconnect and tick Calendar to add it.';
+  }
   function whenReady() {
     if (w.__enesmaOAuthHandoff) return;
     if (!(wantOpen || gret || gdeny)) return;
+    var opened = false, began = Date.now(), openedAt = 0;
     var tm = setInterval(function () {
-      if (!(Auth.S && Auth.S.token && w.HubProfile && d.querySelector('.user-chip[data-pf]'))) return;
+      var now = Date.now();
+      if (!opened) {
+        if (!(Auth.S && Auth.S.token && w.HubProfile && d.querySelector('.user-chip[data-pf]'))) {
+          if ((gret || gdeny) && now - began >= PANE_WAIT_MS) { clearInterval(tm); showLoose(NOT_OPEN, true); }
+          return;
+        }
+        opened = true;
+        openedAt = now;
+        w.HubProfile.open('connections');
+      }
+      if (!(gret || gdeny)) { clearInterval(tm); return; }
+      var ui = liveUi();
+      if (!ui) {
+        if (now - openedAt >= PANE_WAIT_MS) { clearInterval(tm); showLoose(NOT_OPEN, true); }
+        return;
+      }
       clearInterval(tm);
-      w.HubProfile.open('connections');
-      if (gret || gdeny) setTimeout(function () {
-        var root = d.querySelector('.cn'), ui = root && root.__ui; if (!ui) return;
-        if (gdeny) return ui.err('Google sign-in was cancelled. Choose Connect Google to try again.');
-        ui.ok('Finishing your Google connection…');
-        esCall('gmailConnect', gret).then(function (r) { S.g = r; ui.ok(r.calendar ? 'Google connected: email and calendar.' : 'Google email connected. Calendar was not allowed; choose Reconnect and tick Calendar to add it.'); ui.refresh(); }).catch(function (e) { ui.err(e.message); });
-      }, 400);
+      if (gdeny) { ui.err('Google sign-in was cancelled. Choose Connect Google to try again.'); return; }
+      /* Drop a gmailStatus that pane() already started; it describes the account from before this exchange. */
+      gRead++;
+      ui.ok('Finishing your Google connection…');
+      esCall('gmailConnect', gret).then(function (r) {
+        gRead++;
+        S.g = r;
+        paintWhenVisible('ok', googleDoneText(r), true);
+      }).catch(function (e) { paintWhenVisible('err', e.message, false); });
     }, 250);
-    setTimeout(function () { clearInterval(tm); }, 120000);
   }
   whenReady();
   w.HubConnections = { pane: pane, register: register, registry: function () { return REG.slice(); }, state: S, hubLink: hubLink };
