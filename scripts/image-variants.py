@@ -134,8 +134,9 @@ def main():
     shell = [
         "/",
         "/index.html",
-        "/app.css?v=44",
-        "/app.js?v=59",
+        "/app.css?v=45",
+        "/app.js?v=60",
+        "/badges.js?v=1",
         "/auth.js?v=3",
         "/config.js?v=3",
         "/content.js?v=30",
