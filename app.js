@@ -1229,8 +1229,11 @@
   }
   function rosterPhoto(agent, alt) {
     var src = rosterPhotoSrc(agent);
-    if (src) return '<img src="' + h(src) + '" alt="' + h(alt || ('Photo of ' + agent.name)) + '">';
-    return '<div class="roster-ph" role="img" aria-label="No photo of ' + h(agent.name) + '"><span>' + h(rosterInitials(agent.name)) + '</span></div>';
+    var photo = src
+      ? '<img src="' + h(src) + '" alt="' + h(alt || ('Photo of ' + agent.name)) + '">'
+      : '<div class="roster-ph" role="img" aria-label="No photo of ' + h(agent.name) + '"><span>' + h(rosterInitials(agent.name)) + '</span></div>';
+    var badges = (window.HubBadges && HubBadges.markup(HubBadges.forAgent(agent), h)) || '';
+    return '<div class="roster-photo">' + photo + badges + '</div>';
   }
   function rosterContact(agent, includeWebsite) {
     var bits = [];

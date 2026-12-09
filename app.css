@@ -500,9 +500,12 @@ button, input { font: inherit; }
 .tech-card h3 { margin: 0 0 6px; font-size: 20px; font-weight: 500; }
 .tech-card p { margin: 0; color: var(--muted); font-size: 14px; }
 .agent { display: flex; flex-direction: column; align-items: center; max-width: 760px; margin: 0 auto; }
-.agent > img, .agent > .roster-ph {
-  width: min(260px, 72vw); max-width: 260px; aspect-ratio: 1 / 1; height: auto;
-  object-fit: cover; object-position: center; border-radius: var(--radius); margin: 0 auto 18px;
+.agent > .roster-photo {
+  position: relative; width: min(260px, 72vw); max-width: 260px; margin: 0 auto 18px;
+}
+.agent > .roster-photo > img, .agent > .roster-photo > .roster-ph {
+  width: 100%; max-width: none; aspect-ratio: 1 / 1; height: auto;
+  object-fit: cover; object-position: center; border-radius: var(--radius); margin: 0; display: block;
 }
 .roster-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 0 8px; }
 .roster-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
@@ -516,10 +519,25 @@ button, input { font: inherit; }
   min-width: 0; overflow-wrap: normal; word-break: normal; text-align: center;
 }
 .roster-main { display: block; text-decoration: none; color: inherit; }
-.roster-card img, .roster-card .roster-ph {
-  display: block; width: min(100%, 240px); height: auto; aspect-ratio: 1 / 1;
+.roster-card .roster-photo {
+  position: relative; width: min(100%, 240px); margin: 0 auto 12px;
+}
+.roster-card .roster-photo > img, .roster-card .roster-photo > .roster-ph {
+  display: block; width: 100%; height: auto; aspect-ratio: 1 / 1;
   object-fit: cover; object-position: center 18%;
-  border-radius: 6px; margin: 0 auto 12px; background: #fff;
+  border-radius: 6px; margin: 0; background: #fff;
+}
+.agent-badges {
+  position: absolute; z-index: 2; right: 0; bottom: 0;
+  width: clamp(60px, 34%, 96px);
+  transform: translate(12%, 14%);
+  display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 4px;
+  pointer-events: none;
+}
+.agent-badge { display: block; width: 100%; line-height: 0; pointer-events: auto; }
+.agent-badge picture, .agent-badge img {
+  display: block; width: 100%; height: auto; max-width: none; margin: 0;
+  aspect-ratio: auto; object-fit: contain; border-radius: 0; background: transparent;
 }
 .roster-ph {
   display: grid; place-items: center; border: 1px solid #ececec; color: #8d7b4e;
