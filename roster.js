@@ -1,7 +1,8 @@
 /* Loads the live public roster from Transaction Center (publicAgents).
-   Published Hub profiles fill in bio, languages, links, and the
-   headshot already in git when the roster row has no photo URL.
-   They never add or remove an agent. */
+   Name, title, bio, photo, links, and badges come from that feed so the
+   Hub matches the public site. A headshot already in git is used only
+   when the feed row has no photo URL. The feed never adds or removes
+   an agent from this list. */
 (function () {
   var Pub = window.HubRosterPublic;
   var state = { status: 'idle', agents: [], error: '', updatedAt: '' };
@@ -23,33 +24,12 @@
     }
     return null;
   }
-  function mergeLinks(primary, extra) {
-    var out = (primary || []).slice();
-    var seen = {};
-    out.forEach(function (item) { seen[item.href] = true; });
-    (extra || []).forEach(function (item) {
-      if (!item || !item.href || seen[item.href]) return;
-      seen[item.href] = true;
-      out.push({ label: item.label, href: item.href });
-    });
-    return out;
-  }
   function enrich(agent) {
+    if (agent.photoUrl || agent.fallbackPhoto) return agent;
     var profile = byEmail(profiles(), agent.email) || bySlug(profiles(), agent.slug);
     if (!profile) return agent;
-    if (profile.role && (agent.title === 'Agent' || !agent.title)) agent.title = profile.role;
-    if (!agent.languages.length && profile.languages) agent.languages = profile.languages.slice();
-    if (!agent.phone && profile.phone) agent.phone = profile.phone;
-    if (!agent.email && profile.email) agent.email = String(profile.email).toLowerCase();
-    if (!agent.website && profile.web) agent.website = profile.web;
-    if (!agent.websiteLabel && profile.webLabel) agent.websiteLabel = profile.webLabel;
-    if (!agent.dre && profile.dre) agent.dre = profile.dre;
-    if (!agent.photoUrl) {
-      var local = Pub.localHeadshot(profile.img);
-      if (local) agent.fallbackPhoto = local;
-    }
-    agent.links = mergeLinks(agent.links, profile.social);
-    if (profile.bioHtml) agent.bioHtml = profile.bioHtml;
+    var local = Pub.localHeadshot(profile.img);
+    if (local) agent.fallbackPhoto = local;
     return agent;
   }
   function applyPayload(data) {
