@@ -5,29 +5,30 @@
    match accepts the agent id, email, or slug (any one is enough).
    badges is a list of type ids from TYPES.
 
-   Example — give the Top Producer badge to an agent once its artwork
-   is in assets/badges/ (top-producer-2027-badge-256.png and
-   top-producer-2027-badge-anim-256.webp):
+   Example — give someone the 2027 Top Producer badge:
 
      { match: ['agent-id-or-email-or-slug'], badges: ['top-producer-2027'] }
 
    That type is supported and is not assigned to anyone yet.
+   Asset paths include ?v= so a replaced file is not stuck in cache.
 */
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.HubBadges = api;
 })(typeof self !== 'undefined' ? self : this, function () {
+  var ASSET_V = '2';
+  function asset(path) { return path + '?v=' + ASSET_V; }
   var TYPES = {
     'founder-realtor': {
       label: 'Founder Realtor',
-      png: 'assets/badges/founder-realtor-badge-256.png',
-      webp: 'assets/badges/founder-realtor-badge-anim-256.webp'
+      png: asset('assets/badges/founder-realtor-badge-256.png'),
+      webp: asset('assets/badges/founder-realtor-badge-anim-256.webp')
     },
     'top-producer-2027': {
-      label: 'Top Producer 2027',
-      png: 'assets/badges/top-producer-2027-badge-256.png',
-      webp: 'assets/badges/top-producer-2027-badge-anim-256.webp'
+      label: '2027 Top Producer',
+      png: asset('assets/badges/top-producer-2027-badge-256.png'),
+      webp: asset('assets/badges/top-producer-2027-badge-anim-256.webp')
     }
   };
 
