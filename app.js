@@ -1235,6 +1235,9 @@
     var badges = (window.HubBadges && HubBadges.markup(HubBadges.forAgent(agent), h)) || '';
     return '<div class="roster-photo">' + photo + badges + '</div>';
   }
+  function watchBadges(scope) {
+    if (window.HubBadges && HubBadges.watch) HubBadges.watch(scope);
+  }
   function rosterContact(agent, includeWebsite) {
     var bits = [];
     if (agent.phone) bits.push('<a href="tel:' + h(String(agent.phone).replace(/[^\d+]/g, '')) + '">' + h(agent.phone) + '</a>');
@@ -1494,6 +1497,7 @@
         rosterContact(agent, true) + '</div>' +
         socialRow(agent.links) +
         '<div class="agent-bio">' + rosterBio(agent) + '</div></div></div>';
+      watchBadges(root);
       var btn = qs('#photoBtn', root);
       var file = qs('#photoFile', root);
       if (!btn || !file) return;
@@ -1525,6 +1529,7 @@
       grid.innerHTML = matched.length
         ? '<div class="roster-grid">' + matched.map(rosterCard).join('') + '</div>'
         : '<div class="roster-status"><h2>No Matching Agents</h2><p>Try another name or language.</p></div>';
+      watchBadges(grid);
     }
     function paintListShell() {
       var selected = (qs('#agentLang', root) || {}).value || '';

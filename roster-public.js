@@ -108,12 +108,47 @@
     if (row.owner === true || row.owner === 'true' || row.owner === 'TRUE') return 'Broker / Owner';
     return 'Agent';
   }
+  function withVersion(url, version) {
+    var u = text(url);
+    var v = text(version);
+    if (!u || !v) return u;
+    var key = 'v=' + encodeURIComponent(v);
+    if (u.indexOf(key) >= 0) return u;
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + key;
+  }
+  function photoSourceOf(value) {
+    var s = text(value).toLowerCase();
+    if (!s || PRIVATE.test(s) || !/^[a-z0-9_-]{1,32}$/.test(s)) return '';
+    return s;
+  }
+  function badgesOf(value) {
+    var list = value;
+    if (typeof list === 'string') {
+      try {
+        var parsed = JSON.parse(list);
+        list = Array.isArray(parsed) ? parsed : list.split(/[\s,]+/);
+      } catch (e) {
+        list = list.split(/[\s,]+/);
+      }
+    }
+    if (!Array.isArray(list)) return [];
+    var seen = {};
+    var out = [];
+    list.forEach(function (item) {
+      var slug = text(item).toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || seen[slug]) return;
+      seen[slug] = true;
+      out.push(slug);
+    });
+    return out;
+  }
   function publicAgent(row) {
     if (!row || typeof row !== 'object') return null;
     if (isInactive(row) || !isAgentRow(row)) return null;
     var name = fullName(row);
     if (!name) return null;
     var website = safeHttp(row.website || row.web);
+    var updatedAt = text(row.updatedAt);
     var agent = {
       id: text(row.id || row.userId || row.email),
       slug: text(row.slug) || slugify(name),
@@ -125,10 +160,15 @@
       website: website,
       websiteLabel: websiteLabel(website, row.websiteLabel || row.webLabel),
       dre: text(row.dre || row.license),
-      photoUrl: safePhoto(row.photoUrl || row.photo),
+      photoUrl: withVersion(safePhoto(row.photoUrl || row.photo), updatedAt),
+      photoSource: photoSourceOf(row.photoSource),
       links: linksOf(row),
-      bio: text(row.bio)
+      bio: text(row.bio),
+      updatedAt: updatedAt
     };
+    if (Object.prototype.hasOwnProperty.call(row, 'badges') || row.badges != null) {
+      agent.badges = badgesOf(row.badges);
+    }
     return agent;
   }
   function normalizeRoster(rows) {
@@ -154,6 +194,7 @@
     publicAgent: publicAgent,
     languagesOf: languagesOf,
     safePhoto: safePhoto,
+    withVersion: withVersion,
     localHeadshot: localHeadshot,
     slugify: slugify,
     hasPrivateKey: hasPrivateKey
