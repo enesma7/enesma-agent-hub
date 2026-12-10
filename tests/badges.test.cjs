@@ -24,7 +24,11 @@ assert.deepStrictEqual(ids({ email: 'RealtorLilia1@gmail.com' }), ['founder-real
 assert.deepStrictEqual(ids({ slug: 'lilia-amador' }), ['founder-realtor']);
 assert.deepStrictEqual(ids(enrique), []);
 assert.deepStrictEqual(ids({ name: 'Lilia Amador' }), []);
-assert.ok(badges.types['top-producer-2027']);
+assert.strictEqual(badges.types['top-producer-2027'].label, '2027 Top Producer');
+assert.ok(badges.types['top-producer-2027'].png.indexOf('top-producer-2027-badge-256.png?v=') >= 0);
+assert.ok(badges.types['top-producer-2027'].webp.indexOf('top-producer-2027-badge-anim-256.webp?v=') >= 0);
+assert.ok(badges.types['founder-realtor'].png.indexOf('founder-realtor-badge-256.png?v=') >= 0);
+assert.ok(badges.types['founder-realtor'].webp.indexOf('founder-realtor-badge-anim-256.webp?v=') >= 0);
 assert.strictEqual(badges.assignments.some(function (row) {
   return (row.badges || []).indexOf('top-producer-2027') >= 0;
 }), false);
