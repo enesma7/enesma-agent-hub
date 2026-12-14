@@ -1249,8 +1249,13 @@
   }
   function rosterBio(agent) {
     if (agent.bioHtml) return agent.bioHtml;
-    if (!agent.bio) return '';
-    return '<p>' + h(agent.bio) + '</p>';
+    var raw = String(agent.bio || '').replace(/\r\n?/g, '\n');
+    if (!raw.replace(/\s/g, '')) return '';
+    return raw.split(/\n\s*\n/).map(function (part) {
+      var trimmed = part.trim();
+      if (!trimmed) return '';
+      return '<p>' + h(trimmed).replace(/\n/g, '<br>') + '</p>';
+    }).filter(Boolean).join('');
   }
   function rosterCard(agent) {
     return '<article class="roster-card">' +
