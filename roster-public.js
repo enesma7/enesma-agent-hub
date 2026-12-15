@@ -12,6 +12,12 @@
   function text(v) {
     return String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   }
+  function bioText(v) {
+    var s = String(v == null ? '' : v).replace(/\r\n?/g, '\n');
+    s = s.replace(/[ \t\f\v]+/g, ' ');
+    s = s.replace(/ *\n */g, '\n');
+    return s.replace(/^\n+|\n+$/g, '');
+  }
   function slugify(name) {
     var s = text(name).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
     s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -163,7 +169,7 @@
       photoUrl: withVersion(safePhoto(row.photoUrl || row.photo), updatedAt),
       photoSource: photoSourceOf(row.photoSource),
       links: linksOf(row),
-      bio: text(row.bio),
+      bio: bioText(row.bio),
       updatedAt: updatedAt
     };
     if (Object.prototype.hasOwnProperty.call(row, 'badges') || row.badges != null) {

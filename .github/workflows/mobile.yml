@@ -50,7 +50,19 @@ jobs:
           npm ci
           npx cap sync android
           cd android
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug
+          ok=0
+          for attempt in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest :app:assembleDebug; then
+              ok=1
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              break
+            fi
+            echo "Gradle failed on attempt $attempt. Retrying after Maven Central rate limits."
+            sleep $((attempt * 20))
+          done
+          test "$ok" = 1
       - name: Release AAB
         working-directory: mobile/android
         env:

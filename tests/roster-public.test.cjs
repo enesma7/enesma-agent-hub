@@ -97,6 +97,27 @@ const stamped = roster.normalizeRoster([{
 }]);
 assert.strictEqual(stamped.length, 1);
 assert.strictEqual(stamped[0].bio, 'From the feed');
+const paragraphs = roster.normalizeRoster([{
+  id: 'U7',
+  name: 'Paragraph Agent',
+  email: 'paragraph@example.com',
+  role: 'agent',
+  active: true,
+  bio: 'First paragraph.\n\nSecond paragraph.\nStill second.'
+}]);
+assert.strictEqual(paragraphs.length, 1);
+assert.strictEqual(paragraphs[0].bio, 'First paragraph.\n\nSecond paragraph.\nStill second.');
+
+const appJs = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+const bioAt = appJs.indexOf('function rosterBio(agent)');
+const cardAt = appJs.indexOf('function rosterCard(agent)', bioAt);
+const rosterBio = new Function('h', appJs.slice(bioAt, cardAt) + '\nreturn rosterBio;')(function (s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+});
+assert.strictEqual(rosterBio({ bio: 'One.\n\nTwo.' }), '<p>One.</p><p>Two.</p>');
+assert.strictEqual(rosterBio({ bio: 'Line\nbreak' }), '<p>Line<br>break</p>');
+assert.strictEqual(rosterBio({ bio: '<script>' }), '<p>&lt;script&gt;</p>');
+assert.strictEqual(rosterBio({ bioHtml: '<p>Kept</p>', bio: 'Ignored' }), '<p>Kept</p>');
 assert.strictEqual(stamped[0].title, 'Agent');
 assert.strictEqual(stamped[0].dre, '02022136');
 assert.strictEqual(stamped[0].photoSource, 'static');
