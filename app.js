@@ -285,6 +285,8 @@
             '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAD59E"/><stop offset="1" stop-color="#D5BE87"/></linearGradient></defs><g fill="none" stroke="url(#sgr)" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></g></svg>' +
           '</button>' +
           '<span class="user-chip">' + h(userName()) + '</span>' +
+          '<button class="signout" id="myProfile" type="button">My Profile</button>' +
+          '<button class="signout" id="myConnections" type="button">Connections</button>' +
           '<button class="signout" id="signOut" type="button">Sign out</button>' +
         '</div>' +
       '</nav></header>';
@@ -1608,6 +1610,37 @@
       wipePrivateMemory();
       Auth.signOut();
       renderLogin();
+    };
+    // The name chip is a My Profile control for every signed-in role, even when profile.js arrives late.
+    function openOwnProfile(tab) {
+      if (top) top.classList.remove('nav-open');
+      if (window.HubProfile && typeof HubProfile.open === 'function') HubProfile.open(tab);
+    }
+    var chip = qs('.user-chip');
+    if (chip) {
+      chip.setAttribute('data-pf', '1');
+      chip.setAttribute('role', 'button');
+      chip.setAttribute('tabindex', '0');
+      chip.setAttribute('title', 'My Profile');
+      chip.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openOwnProfile();
+      };
+      chip.onkeydown = function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        openOwnProfile();
+      };
+    }
+    if (qs('#myProfile')) qs('#myProfile').onclick = function (e) {
+      e.preventDefault();
+      openOwnProfile();
+    };
+    if (qs('#myConnections')) qs('#myConnections').onclick = function (e) {
+      e.preventDefault();
+      openOwnProfile('connections');
     };
     if (qs('#searchBtn')) qs('#searchBtn').onclick = function () { searchOpen = true; renderApp(); };
     if (qs('#searchScrim')) {
