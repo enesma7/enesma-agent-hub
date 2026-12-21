@@ -115,6 +115,152 @@ jobs:
           echo "Installed codesigning identities:"
           security find-identity -v -p codesigning "$RUNNER_TEMP/build.keychain-db"
 
+      - name: Scope manual signing to App target
+        run: |
+          python3 <<'PY'
+          import os
+          import re
+          import sys
+
+          PBXPROJ = "mobile/ios/App/App.xcodeproj/project.pbxproj"
+
+          def fail(message):
+              print(f"::error::{message}", file=sys.stderr)
+              sys.exit(1)
+
+          def pbx_string(value):
+              if re.fullmatch(r"[A-Za-z0-9._]+", value):
+                  return value
+              escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+              return f'"{escaped}"'
+
+          team_id = os.environ.get("APPLE_TEAM_ID", "").strip()
+          profile_name = os.environ.get("PROFILE_NAME", "").strip()
+          if not team_id:
+              fail("APPLE_TEAM_ID is empty")
+          if not profile_name:
+              fail("PROFILE_NAME is empty")
+
+          with open(PBXPROJ, encoding="utf-8") as handle:
+              text = handle.read()
+
+          desired = [
+              ("CODE_SIGN_STYLE", "Manual"),
+              ("CODE_SIGN_IDENTITY", '"Apple Distribution"'),
+              ('"CODE_SIGN_IDENTITY[sdk=iphoneos*]"', '"Apple Distribution"'),
+              ("DEVELOPMENT_TEAM", pbx_string(team_id)),
+              ("PROVISIONING_PROFILE_SPECIFIER", pbx_string(profile_name)),
+          ]
+
+          config_re = re.compile(
+              r"(?P<header>\t\t[0-9A-F]{24} /\* .*? \*/ = \{\n"
+              r"\t\t\tisa = XCBuildConfiguration;\n"
+              r"\t\t\tbuildSettings = \{\n)"
+              r"(?P<settings>.*?)"
+              r"(?P<footer>\t\t\t\};\n"
+              r"\t\t\tname = (?P<name>[^;]+);\n"
+              r"\t\t\};)",
+              re.S,
+          )
+
+          def is_app_release(name, settings):
+              if name.strip() != "Release":
+                  return False
+              return (
+                  "PRODUCT_BUNDLE_IDENTIFIER = com.enesmarealty.agenthub;" in settings
+                  or "INFOPLIST_FILE = App/Info.plist;" in settings
+              )
+
+          def upsert_setting(settings, key, value):
+              line_re = re.compile(rf"^(\t+){re.escape(key)} = .*?;[ \t]*$", re.M)
+              replacement = f"{key} = {value};"
+              if line_re.search(settings):
+                  return line_re.sub(lambda match: f"{match.group(1)}{replacement}", settings, count=1)
+              indent_match = re.search(r"^(\t+)\S", settings, re.M)
+              indent = indent_match.group(1) if indent_match else "\t\t\t\t"
+              if settings and not settings.endswith("\n"):
+                  settings += "\n"
+              return settings + f"{indent}{replacement}\n"
+
+          patched = {"count": 0}
+
+          def patch_config(match):
+              name = match.group("name")
+              settings = match.group("settings")
+              if not is_app_release(name, settings):
+                  return match.group(0)
+              for key, value in desired:
+                  settings = upsert_setting(settings, key, value)
+              patched["count"] += 1
+              return match.group("header") + settings + match.group("footer")
+
+          text = config_re.sub(patch_config, text)
+          if patched["count"] != 1:
+              fail(
+                  "Expected to patch exactly 1 App target Release XCBuildConfiguration, "
+                  f"patched {patched['count']}"
+              )
+
+          target_match = re.search(
+              r"([0-9A-F]{24}) /\* App \*/ = \{\n\t\t\tisa = PBXNativeTarget;",
+              text,
+          )
+          if not target_match:
+              fail("Could not find App PBXNativeTarget UUID")
+          app_uuid = target_match.group(1)
+
+          def matching_brace(source, open_idx):
+              depth = 0
+              for idx in range(open_idx, len(source)):
+                  char = source[idx]
+                  if char == "{":
+                      depth += 1
+                  elif char == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return idx
+              return -1
+
+          attrs_key = text.find("TargetAttributes = {")
+          if attrs_key < 0:
+              fail("Could not find TargetAttributes in project.pbxproj")
+          attrs_open = text.find("{", attrs_key)
+          attrs_close = matching_brace(text, attrs_open)
+          if attrs_close < 0:
+              fail("Could not parse TargetAttributes block in project.pbxproj")
+
+          attrs_body = text[attrs_open + 1 : attrs_close]
+          uuid_key = attrs_body.find(f"{app_uuid} = {{")
+          if uuid_key < 0:
+              fail(f"Could not find TargetAttributes for App target {app_uuid}")
+          inner_open = attrs_body.find("{", uuid_key)
+          inner_close = matching_brace(attrs_body, inner_open)
+          if inner_close < 0:
+              fail(f"Could not parse TargetAttributes for App target {app_uuid}")
+
+          inner = attrs_body[inner_open + 1 : inner_close]
+          if re.search(r"ProvisioningStyle = [^;]+;", inner):
+              inner = re.sub(
+                  r"ProvisioningStyle = [^;]+;",
+                  "ProvisioningStyle = Manual;",
+                  inner,
+                  count=1,
+              )
+          else:
+              indent_match = re.search(r"^(\t+)\S", inner, re.M)
+              indent = indent_match.group(1) if indent_match else "\t\t\t\t\t\t"
+              trailing = inner[len(inner.rstrip()) :]
+              inner = inner.rstrip() + f"\n{indent}ProvisioningStyle = Manual;{trailing}"
+
+          new_attrs_body = attrs_body[: inner_open + 1] + inner + attrs_body[inner_close:]
+          text = text[: attrs_open + 1] + new_attrs_body + text[attrs_close:]
+
+          with open(PBXPROJ, "w", encoding="utf-8") as handle:
+              handle.write(text)
+
+          print("Patched App target Release signing settings and ProvisioningStyle=Manual")
+          PY
+
       - name: Archive
         working-directory: mobile/ios/App
         run: |
@@ -125,10 +271,6 @@ jobs:
             -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             MARKETING_VERSION="$MARKETING_VERSION"
 
