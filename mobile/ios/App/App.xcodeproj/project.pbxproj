@@ -21,6 +21,7 @@
 		E5B100042FED796500168501 /* HubLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B100032FED796500168501 /* HubLinks.swift */; };
 		E5B100062FED796500168501 /* HubSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B100052FED796500168501 /* HubSession.swift */; };
 		E5B100082FED796500168501 /* enesma_bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = E5B100072FED796500168501 /* enesma_bridge.js */; };
+		E5B1000A2FED796500168501 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E5B100092FED796500168501 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +40,7 @@
 		E5B100032FED796500168501 /* HubLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubLinks.swift; sourceTree = "<group>"; };
 		E5B100052FED796500168501 /* HubSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubSession.swift; sourceTree = "<group>"; };
 		E5B100072FED796500168501 /* enesma_bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = enesma_bridge.js; sourceTree = "<group>"; };
+		E5B100092FED796500168501 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +86,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				E5B100092FED796500168501 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
@@ -161,6 +164,7 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				E5B100082FED796500168501 /* enesma_bridge.js in Resources */,
+				E5B1000A2FED796500168501 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
