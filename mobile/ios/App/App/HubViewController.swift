@@ -220,12 +220,12 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
         let target = pendingURL
         if token.isEmpty {
             webView?.load(URLRequest(url: target))
-            showTabs()
+            syncTabs()
             return
         }
         setCookie(token) { [weak self] in
             self?.webView?.load(URLRequest(url: target))
-            self?.showTabs()
+            self?.syncTabs()
         }
     }
 
@@ -348,14 +348,28 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
         offlineView.isHidden = true
         if !unlocked && !HubSession.read().isEmpty { showLock() }
         else {
-            showTabs()
+            syncTabs()
             webView?.reload()
         }
+    }
+
+    private func signedIn() -> Bool {
+        !HubSession.read().isEmpty
+    }
+
+    private func hideTabs() {
+        tabBar.isHidden = true
+        layoutChrome()
     }
 
     private func showTabs() {
         tabBar.isHidden = false
         layoutChrome()
+    }
+
+    private func syncTabs() {
+        if signedIn() && lockView.isHidden && offlineView.isHidden { showTabs() }
+        else { hideTabs() }
     }
 
     private func isOnline() -> Bool {
@@ -375,9 +389,11 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
                 HubSession.clear()
                 clearCookie()
                 unlocked = true
+                hideTabs()
             } else {
                 HubSession.save(token)
                 setCookie(token) {}
+                if lockView.isHidden && offlineView.isHidden { showTabs() }
             }
         } else if type == "open" {
             openInApp(body["url"] as? String ?? "")
@@ -524,6 +540,7 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
         }
         tabBar.items = items
         select("home")
+        tabBar.isHidden = true
         webView.addSubview(tabBar)
 
         lockView.backgroundColor = black
@@ -584,20 +601,19 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
         let width = webView.bounds.width
         let height = webView.bounds.height
         let bottom = webView.safeAreaInsets.bottom
-        let tabH: CGFloat = tabBar.isHidden ? 0 : 49 + bottom
         tabBar.frame = CGRect(x: 0, y: height - (49 + bottom), width: width, height: 49 + bottom)
         lockView.frame = webView.bounds
         offlineView.frame = webView.bounds
         webView.bringSubviewToFront(tabBar)
         webView.bringSubviewToFront(lockView)
         webView.bringSubviewToFront(offlineView)
-        if tabH > 0 { applyTabInset() }
+        applyTabInset()
     }
 
     private func applyTabInset() {
         guard let webView else { return }
         let bottom = webView.safeAreaInsets.bottom
-        let css = Int(49 + bottom)
+        let css = tabBar.isHidden ? 0 : Int(49 + bottom)
         webView.evaluateJavaScript("document.documentElement.style.setProperty('--enesma-tab','\(css)px')", completionHandler: nil)
     }
 

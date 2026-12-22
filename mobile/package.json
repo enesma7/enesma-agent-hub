@@ -5,7 +5,7 @@
   "description": "ENESMA Agent Hub native shell for iOS and Android",
   "scripts": {
     "sync": "cap sync",
-    "test": "node --test url-policy.test.mjs oauth-return.test.mjs"
+    "test": "node --test url-policy.test.mjs oauth-return.test.mjs bridge-session.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.1.0",

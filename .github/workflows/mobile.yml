@@ -43,7 +43,7 @@ jobs:
           fi
       - name: Policy tests
         working-directory: mobile
-        run: node --test url-policy.test.mjs oauth-return.test.mjs
+        run: node --test url-policy.test.mjs oauth-return.test.mjs bridge-session.test.mjs
       - name: Sync and unit tests
         working-directory: mobile
         run: |

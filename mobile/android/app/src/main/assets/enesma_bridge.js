@@ -13,7 +13,7 @@
   }
 
   var style = document.createElement('style');
-  style.textContent = 'html.enesma-app body{padding-bottom:calc(var(--enesma-tab,64px) + env(safe-area-inset-bottom))!important}';
+  style.textContent = 'html.enesma-app body{padding-bottom:calc(var(--enesma-tab,0px) + env(safe-area-inset-bottom))!important}';
   function addStyle() {
     document.documentElement.classList.add('enesma-app');
     (document.head || document.documentElement).appendChild(style);
@@ -22,8 +22,18 @@
   else document.addEventListener('DOMContentLoaded', addStyle);
 
   var last = null;
+  function cookieToken() {
+    try {
+      var match = document.cookie.match(/(?:^|; )enesma_sso=([^;]*)/);
+      return match ? decodeURIComponent(match[1]) : '';
+    } catch (e) { return ''; }
+  }
   function token() {
-    try { return sessionStorage.getItem('hub_t') || ''; } catch (e) { return ''; }
+    try {
+      var stored = sessionStorage.getItem('hub_t') || '';
+      if (stored) return stored;
+    } catch (e) {}
+    return cookieToken();
   }
   function tick() {
     var t = token();

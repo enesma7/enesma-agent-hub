@@ -174,7 +174,7 @@ public final class HubShell {
         String target = pendingUrl == null ? HubLinks.HUB : pendingUrl;
         if (!token.isEmpty()) setSessionCookie(token, () -> webView.loadUrl(target));
         else webView.loadUrl(target);
-        showTabs();
+        syncTabs();
     }
 
     private void setSessionCookie(String token, Runnable then) {
@@ -339,7 +339,7 @@ public final class HubShell {
         offlineView.setVisibility(View.GONE);
         if (!unlocked && !session.read().isEmpty()) showLock();
         else {
-            showTabs();
+            syncTabs();
             webView.reload();
         }
     }
@@ -381,9 +381,24 @@ public final class HubShell {
         loadPending();
     }
 
+    private boolean signedIn() {
+        return !session.read().isEmpty();
+    }
+
+    private void hideTabs() {
+        tabsView().setVisibility(View.GONE);
+        layoutChrome();
+    }
+
     private void showTabs() {
         tabsView().setVisibility(View.VISIBLE);
         layoutChrome();
+    }
+
+    private void syncTabs() {
+        boolean blocked = lockView.getVisibility() == View.VISIBLE || offlineView.getVisibility() == View.VISIBLE;
+        if (signedIn() && !blocked) showTabs();
+        else hideTabs();
     }
 
     private void watchNetwork() {
@@ -421,6 +436,7 @@ public final class HubShell {
         parent.addView(tabsView(), barParams());
         parent.addView(lockView, match());
         parent.addView(offlineView, match());
+        tabsView().setVisibility(View.GONE);
         lockView.setVisibility(View.GONE);
         offlineView.setVisibility(View.GONE);
         ViewCompat.setOnApplyWindowInsetsListener(parent, (v, insets) -> {
@@ -453,7 +469,10 @@ public final class HubShell {
     }
 
     private void applyTabInset() {
-        int css = Math.round((dp(64) + navBottom) / activity.getResources().getDisplayMetrics().density);
+        int css = 0;
+        if (tabsView().getVisibility() == View.VISIBLE) {
+            css = Math.round((dp(64) + navBottom) / activity.getResources().getDisplayMetrics().density);
+        }
         webView.evaluateJavascript("document.documentElement.style.setProperty('--enesma-tab','" + css + "px')", null);
     }
 
@@ -671,10 +690,13 @@ public final class HubShell {
             session.clear();
             clearSessionCookie();
             unlocked = true;
+            hideTabs();
             return;
         }
         session.save(token);
         setSessionCookie(token, () -> {});
+        boolean blocked = lockView.getVisibility() == View.VISIBLE || offlineView.getVisibility() == View.VISIBLE;
+        if (!blocked) showTabs();
     }
 
     private final class Js {
