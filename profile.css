@@ -17,3 +17,13 @@
 .pf-msg{min-height:1em;font-size:14px;margin:6px 0}.pf-msg.ok{color:#14532d}.pf-msg.bad{color:#9A0007}
 .pf-step2{margin-top:10px}.pf-step2.hidden{display:none}
 @media(max-width:560px){.pf-row{flex-direction:column;gap:0}.pf-grid{grid-template-columns:1fr}}
+
+/* Languages: English locked by default, other languages removable. */
+.pf-langs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(0,0,7,.2);border-radius:8px;background:#fff}
+.pf-lang-locked,.pf-lang-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.4}
+.pf-lang-locked{background:linear-gradient(90deg,#EAD59E,#D5BE87);color:#000007;cursor:default}
+.pf-lang-lock{font-size:11px;opacity:.75}
+.pf-lang-pill{background:rgba(0,0,7,.06);color:#000007}
+.pf-lang-x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;color:#9A0007}
+.pf-f .pf-langs input.pf-lang-add{flex:1;min-width:120px;width:auto;border:0;padding:4px 2px;border-radius:0}
+.pf-f .pf-langs input.pf-lang-add:focus{outline:none}
