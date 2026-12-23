@@ -19,6 +19,45 @@
   }
   function field(label, input, hint) { return el('label', { class: 'pf-f' }, [el('span', { class: 'pf-l', text: label }), input, hint ? el('span', { class: 'pf-h', text: hint }) : null]); }
   function input(v, attrs) { return el('input', Object.assign({ type: 'text', value: v || '' }, attrs || {})); }
+  /* English is the default language for every agent and cannot be removed (Enrique, Dec 22, 2026).
+     Agents can only add or remove other languages. The saved value is always 'English' plus the other languages. */
+  function splitLanguages(v) {
+    var seen = { english: true }, out = [];
+    String(v || '').split(/[,;/|]+/).forEach(function (part) {
+      var t = part.replace(/\s+/g, ' ').trim(), k = t.toLowerCase();
+      if (!t || seen[k]) return; seen[k] = true; out.push(t);
+    });
+    return out;
+  }
+  function languagesField(v) {
+    var box = el('div', { class: 'pf-langs' });
+    var locked = el('span', { class: 'pf-lang-locked', title: 'English is included by default and cannot be removed.', 'aria-label': 'English (included by default, cannot be removed)' }, [el('span', { text: 'English' }), el('span', { class: 'pf-lang-lock', 'aria-hidden': 'true', text: '\uD83D\uDD12' })]);
+    var others = el('div', { class: 'pf-lang-others' });
+    var add = el('input', { type: 'text', class: 'pf-lang-add', maxlength: 60, placeholder: 'Add another language', 'aria-label': 'Add another language' });
+    var list = splitLanguages(v);
+    function draw() {
+      others.innerHTML = '';
+      list.forEach(function (lang, i) {
+        var rm = el('button', { type: 'button', class: 'pf-lang-x', 'aria-label': 'Remove ' + lang, title: 'Remove ' + lang, text: '\u00d7' });
+        rm.addEventListener('click', function () { list.splice(i, 1); draw(); add.focus(); });
+        others.appendChild(el('span', { class: 'pf-lang-pill' }, [el('span', { text: lang }), rm]));
+      });
+    }
+    function commit() {
+      // Do not redraw when nothing was typed, so a click on a remove button is not lost to a blur redraw.
+      if (!add.value.trim()) return;
+      splitLanguages(add.value).forEach(function (lang) { list.push(lang); });
+      add.value = ''; draw();
+    }
+    add.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commit(); }
+      else if (e.key === 'Backspace' && !add.value && list.length) { list.pop(); draw(); }
+    });
+    add.addEventListener('blur', commit);
+    box.appendChild(locked); box.appendChild(others); box.appendChild(add); draw();
+    Object.defineProperty(box, 'value', { get: function () { commit(); return ['English'].concat(list).join(', '); } });
+    return box;
+  }
   function busy(b, on, label) { if (on) { b.dataset.l = b.textContent; b.textContent = label || 'Saving…'; b.disabled = true; } else { b.textContent = b.dataset.l || b.textContent; b.disabled = false; } }
   function msg(box, text, bad) { box.textContent = text || ''; box.className = 'pf-msg' + (bad ? ' bad' : text ? ' ok' : ''); }
 
@@ -49,7 +88,7 @@
     function profilePane(p) {
       var I = {
         title: input(p.title, { maxlength: 120, placeholder: 'REALTOR®' }), phone: input(p.phone, { type: 'tel', maxlength: 40 }),
-        languages: input(p.languages, { maxlength: 200, placeholder: 'English, Spanish' }), mlsId: input(p.mlsId, { maxlength: 60 }),
+        languages: languagesField(p.languages), mlsId: input(p.mlsId, { maxlength: 60 }),
         website: input(p.website, { maxlength: 300, placeholder: 'https://' }), bio: el('textarea', { rows: 6, maxlength: 2500 })
       };
       I.bio.value = p.bio || '';
@@ -61,7 +100,7 @@
         Auth.api('profileSave', { values: v }).then(function () { busy(save, false); msg(m, 'Saved. Your public profile updates within a few minutes.'); }).catch(function (e) { busy(save, false); msg(m, e.message, true); });
       };
       [el('div', { class: 'pf-row' }, [field('Name', input(p.name, { readOnly: true, disabled: true }), 'Locked — ask the broker to change it.'), field('DRE #', input(p.dre, { readOnly: true, disabled: true }), 'Locked.')]),
-        el('div', { class: 'pf-row' }, [field('Title', I.title), field('Phone', I.phone)]), el('div', { class: 'pf-row' }, [field('Languages', I.languages), field('MLS ID', I.mlsId)]),
+        el('div', { class: 'pf-row' }, [field('Title', I.title), field('Phone', I.phone)]), el('div', { class: 'pf-row' }, [field('Languages', I.languages, 'English is included for every agent and cannot be removed. Add or remove other languages here.'), field('MLS ID', I.mlsId)]),
         field('Bio', I.bio, 'Shown on your public profile.'), field('Website', I.website), el('h3', { text: 'Social links' }),
         el('div', { class: 'pf-grid' }, Object.keys(S).map(function (k) { return field({ x: 'X', tiktok: 'TikTok', youtube: 'YouTube', linkedin: 'LinkedIn' }[k] || k[0].toUpperCase() + k.slice(1), S[k]); })),
         m, el('div', { class: 'pf-acts' }, [save])].forEach(function (x) { out.appendChild(x); });

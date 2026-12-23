@@ -29,6 +29,11 @@
     }
     return text(v).split(/[,;/|]+/).map(text).filter(Boolean);
   }
+  // English is included for every agent by default (Enrique, Dec 22, 2026).
+  function withEnglish_(list) {
+    var rest = list.filter(function (l) { return l && l.toLowerCase() !== 'english'; });
+    return ['English'].concat(rest);
+  }
   function unique(list) {
     var seen = {};
     return list.filter(function (item) {
@@ -160,7 +165,7 @@
       slug: text(row.slug) || slugify(name),
       name: name,
       title: titleOf(row),
-      languages: unique(languagesOf(row.languages != null ? row.languages : row.language)),
+      languages: withEnglish_(unique(languagesOf(row.languages != null ? row.languages : row.language).map(function (l) { return text(l); }))),
       phone: text(row.phone),
       email: text(row.email).toLowerCase(),
       website: website,
