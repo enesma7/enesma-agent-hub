@@ -319,25 +319,39 @@ function rosterFindRow_(table, agentId) {
   return null;
 }
 
+function rosterByte_(value) {
+  var n = Number(value);
+  return n < 0 ? n + 256 : n;
+}
+
+function rosterIsPng_(bytes) {
+  if (!bytes || bytes.length < 8) return false;
+  return rosterByte_(bytes[0]) === 0x89 && rosterByte_(bytes[1]) === 0x50 &&
+    rosterByte_(bytes[2]) === 0x4E && rosterByte_(bytes[3]) === 0x47 &&
+    rosterByte_(bytes[4]) === 0x0D && rosterByte_(bytes[5]) === 0x0A &&
+    rosterByte_(bytes[6]) === 0x1A && rosterByte_(bytes[7]) === 0x0A;
+}
+
 function rosterHandleSavePhoto_(body, user) {
   rosterIsAdmin_(user);
   body = body || {};
   var agentId = rosterText_(body.agentId || body.id || body.email);
   if (!agentId) rosterFail_('Choose an agent.', 'BAD_REQUEST');
   var mime = rosterText_(body.mime).toLowerCase();
-  if (mime !== 'image/jpeg' && mime !== 'image/png' && mime !== 'image/webp') {
-    rosterFail_('Use a JPG, PNG, or WebP photo.', 'BAD_REQUEST');
+  var name = rosterText_(body.name);
+  if (mime !== 'image/png' || (name && !/\.png$/i.test(name))) {
+    rosterFail_('Please upload a PNG image.', 'BAD_REQUEST');
   }
   var encoded = String(body.base64 || '').replace(/\s/g, '');
   if (!encoded) rosterFail_('Choose a photo.', 'BAD_REQUEST');
   var bytes = Utilities.base64Decode(encoded);
   if (!bytes || bytes.length > 4 * 1024 * 1024) rosterFail_('Choose a photo under 4 MB.', 'BAD_REQUEST');
+  if (!rosterIsPng_(bytes)) rosterFail_('Please upload a PNG image.', 'BAD_REQUEST');
   var sheet = rosterSheet_(rosterSpreadsheet_());
   var table = rosterTable_(sheet);
   var row = rosterFindRow_(table, agentId);
   if (!row) rosterFail_('That agent is not on the roster.', 'NOT_FOUND');
-  var ext = mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg';
-  var file = rosterPhotoFolder_().createFile(Utilities.newBlob(bytes, mime, rosterSlug_(rosterName_(row)) + ext));
+  var file = rosterPhotoFolder_().createFile(Utilities.newBlob(bytes, 'image/png', rosterSlug_(rosterName_(row)) + '.png'));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   if (row.photoFileId) {
     try { DriveApp.getFileById(rosterText_(row.photoFileId)).setTrashed(true); } catch (e) {}

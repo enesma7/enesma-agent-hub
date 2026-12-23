@@ -481,9 +481,9 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
         size = CGSize(width: size.width * scale, height: size.height * scale)
         let renderer = UIGraphicsImageRenderer(size: size)
         let scaled = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        guard let data = scaled.jpegData(compressionQuality: 0.82) else { return }
+        guard let data = scaled.pngData() else { return }
         let b64 = data.base64EncodedString()
-        let js = "window.__enesmaSetImage&&window.__enesmaSetImage('photo.jpg','image/jpeg'," + jsQuote(b64) + ")"
+        let js = "window.__enesmaSetImage&&window.__enesmaSetImage('photo.png','image/png'," + jsQuote(b64) + ")"
         webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
