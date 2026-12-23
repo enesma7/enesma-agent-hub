@@ -95,28 +95,56 @@
     out.sort(function (a, b) { return a.localeCompare(b); });
     return out;
   }
-  function savePhoto(agentId, file) {
-    var Auth = window.HubAuth;
-    if (!file) return Promise.reject(new Error('Choose a photo.'));
-    var type = String(file.type || '').toLowerCase();
-    if (['image/jpeg', 'image/png', 'image/webp'].indexOf(type) < 0) {
-      return Promise.reject(new Error('Use a JPG, PNG, or WebP photo.'));
-    }
-    if (file.size > 4 * 1024 * 1024) return Promise.reject(new Error('Choose a photo under 4 MB.'));
+  function pngPhotoError() {
+    return new Error('Please upload a PNG image.');
+  }
+  function isPngName(name) {
+    return /\.png$/i.test(String(name || ''));
+  }
+  function isPngMime(type) {
+    var mime = String(type || '').toLowerCase();
+    return !mime || mime === 'image/png';
+  }
+  function hasPngMagic(bytes) {
+    return !!(bytes && bytes.length >= 8 &&
+      bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+      bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A);
+  }
+  function readPngHeader(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
       reader.onerror = function () { reject(new Error('Could not read that photo.')); };
       reader.onload = function () {
-        var raw = String(reader.result || '');
-        var comma = raw.indexOf(',');
-        resolve(raw.slice(comma + 1));
+        resolve(hasPngMagic(new Uint8Array(reader.result || [])));
       };
-      reader.readAsDataURL(file);
+      reader.readAsArrayBuffer(file.slice ? file.slice(0, 8) : file);
+    });
+  }
+  function savePhoto(agentId, file) {
+    var Auth = window.HubAuth;
+    if (!file) return Promise.reject(new Error('Choose a photo.'));
+    var type = String(file.type || '').toLowerCase();
+    if (!isPngMime(type) || !isPngName(file.name)) {
+      return Promise.reject(pngPhotoError());
+    }
+    if (file.size > 4 * 1024 * 1024) return Promise.reject(new Error('Choose a photo under 4 MB.'));
+    return readPngHeader(file).then(function (ok) {
+      if (!ok) return Promise.reject(pngPhotoError());
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Could not read that photo.')); };
+        reader.onload = function () {
+          var raw = String(reader.result || '');
+          var comma = raw.indexOf(',');
+          resolve(raw.slice(comma + 1));
+        };
+        reader.readAsDataURL(file);
+      });
     }).then(function (base64) {
       return Auth.api('saveAgentPhoto', {
         agentId: agentId,
-        name: file.name || 'agent-photo',
-        mime: type,
+        name: file.name || 'agent-photo.png',
+        mime: 'image/png',
         base64: base64
       });
     }).then(function (data) {

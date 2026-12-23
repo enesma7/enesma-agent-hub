@@ -135,7 +135,7 @@ def main():
         "/",
         "/index.html",
         "/app.css?v=47",
-        "/app.js?v=63",
+        "/app.js?v=64",
         "/badges.js?v=3",
         "/auth.js?v=3",
         "/config.js?v=3",

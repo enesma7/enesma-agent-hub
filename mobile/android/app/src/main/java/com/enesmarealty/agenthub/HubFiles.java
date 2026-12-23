@@ -101,10 +101,10 @@ public final class HubFiles {
             opts.inSampleSize = sample;
             Bitmap bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.length, opts);
             if (bitmap == null) return;
-            ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, jpeg);
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, png);
             bitmap.recycle();
-            shell.deliverImage(jpeg.toByteArray());
+            shell.deliverImage(png.toByteArray());
         } catch (Exception e) {
             Log.w("ENESMA", "photo unreadable");
         }

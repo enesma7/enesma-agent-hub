@@ -135,5 +135,75 @@ const gs = fs.readFileSync(path.join(__dirname, '../apps-script/RosterPublic.gs'
   assert.ok(roster.PRIVATE.test(part), part);
   assert.ok(gs.indexOf(part) >= 0, 'script mentions ' + part);
 });
+assert.ok(appJs.indexOf('accept="image/png"') >= 0);
+assert.ok(appJs.indexOf('image/jpeg,image/png,image/webp') < 0);
+assert.ok(gs.indexOf("mime !== 'image/png'") >= 0);
+assert.ok(gs.indexOf('Please upload a PNG image.') >= 0);
+assert.ok(gs.indexOf('rosterIsPng_') >= 0);
+assert.ok(gs.indexOf('Use a JPG, PNG, or WebP photo.') < 0);
 
-console.log('roster-public tests passed');
+const vm = require('vm');
+const rosterJs = fs.readFileSync(path.join(__dirname, '../roster.js'), 'utf8');
+
+function pngFile(name, type, bytes) {
+  return new File([bytes], name, { type: type });
+}
+
+function loadRoster(api) {
+  const sandbox = {
+    window: {},
+    FileReader: class {
+      readAsArrayBuffer(blob) {
+        blob.arrayBuffer().then((buf) => {
+          this.result = buf;
+          if (this.onload) this.onload();
+        }, () => { if (this.onerror) this.onerror(); });
+      }
+      readAsDataURL(blob) {
+        blob.arrayBuffer().then((buf) => {
+          this.result = 'data:image/png;base64,' + Buffer.from(buf).toString('base64');
+          if (this.onload) this.onload();
+        }, () => { if (this.onerror) this.onerror(); });
+      }
+    },
+    Promise: Promise,
+    Error: Error
+  };
+  sandbox.window = sandbox;
+  sandbox.HubRosterPublic = {
+    localHeadshot: function () { return ''; },
+    normalizeRoster: function (rows) { return rows || []; },
+    publicAgent: function (row) { return row; }
+  };
+  sandbox.HubAuth = { api: api };
+  vm.runInNewContext(rosterJs, sandbox, { filename: 'roster.js' });
+  return sandbox.HubRoster;
+}
+
+const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00]);
+const JPEG_BYTES = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46]);
+
+(async function () {
+  const calls = [];
+  const HubRoster = loadRoster(function (action, body) {
+    calls.push({ action: action, body: body });
+    return Promise.resolve({ agent: { id: 'U1', name: 'Enrique Esparza', slug: 'enrique-esparza', active: true } });
+  });
+
+  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.jpg', 'image/jpeg', JPEG_BYTES)), /Please upload a PNG image\./);
+  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.png', 'image/jpeg', PNG_BYTES)), /Please upload a PNG image\./);
+  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.jpg', 'image/png', PNG_BYTES)), /Please upload a PNG image\./);
+  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.png', 'image/png', JPEG_BYTES)), /Please upload a PNG image\./);
+  assert.strictEqual(calls.length, 0);
+
+  await HubRoster.savePhoto('U1', pngFile('headshot.png', 'image/png', PNG_BYTES));
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].action, 'saveAgentPhoto');
+  assert.strictEqual(calls[0].body.mime, 'image/png');
+  assert.strictEqual(calls[0].body.name, 'headshot.png');
+
+  console.log('roster-public tests passed');
+})().catch(function (err) {
+  console.error(err);
+  process.exit(1);
+});

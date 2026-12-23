@@ -1493,7 +1493,7 @@
       var photoBtn = rosterPhotoSrc(agent) ? 'Change Photo' : 'Upload Photo';
       var admin = HubRoster.isAdmin(S.user)
         ? '<div class="photo-admin"><button class="btn" id="photoBtn" type="button">' + photoBtn + '</button>' +
-          '<input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>' +
+          '<input id="photoFile" type="file" accept="image/png" hidden>' +
           '<p class="photo-msg" id="photoMsg" role="status"></p></div>'
         : '';
       root.innerHTML = '<p class="roster-back"><a href="#/agents">All Agents</a></p><div class="agent">' +

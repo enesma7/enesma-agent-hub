@@ -98,7 +98,7 @@
       var bin = atob(b64);
       var bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var file = new File([bytes], name || 'photo.jpg', { type: mime || 'image/jpeg' });
+      var file = new File([bytes], name || 'photo.png', { type: mime || 'image/png' });
       var dt = new DataTransfer();
       dt.items.add(file);
       input.files = dt.files;

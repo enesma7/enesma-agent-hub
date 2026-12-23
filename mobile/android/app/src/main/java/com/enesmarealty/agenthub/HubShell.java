@@ -303,10 +303,10 @@ public final class HubShell {
         }
     }
 
-    void deliverImage(byte[] jpeg) {
-        if (jpeg == null || jpeg.length == 0) return;
-        String b64 = Base64.encodeToString(jpeg, Base64.NO_WRAP);
-        String js = "window.__enesmaSetImage&&window.__enesmaSetImage('photo.jpg','image/jpeg'," + JSONObject.quote(b64) + ")";
+    void deliverImage(byte[] png) {
+        if (png == null || png.length == 0) return;
+        String b64 = Base64.encodeToString(png, Base64.NO_WRAP);
+        String js = "window.__enesmaSetImage&&window.__enesmaSetImage('photo.png','image/png'," + JSONObject.quote(b64) + ")";
         webView.post(() -> webView.evaluateJavascript(js, null));
     }
 
