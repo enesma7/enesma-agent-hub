@@ -82,7 +82,7 @@
 .admin-chart h2 { margin: 0 0 10px; font-size: 16px; font-weight: 650; color: #000007; }
 .admin-chart-svg { width: 100%; height: auto; display: block; }
 .admin-charts-one { grid-template-columns: 1fr; }
-.admin-chart-wide { max-height: 240px; }
+.admin-chart-wide { max-height: 268px; }
 .admin-legend { display: flex; gap: 16px; margin: 0 0 8px; }
 .admin-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: #000007; }
 .admin-legend span:before { content: ""; width: 12px; height: 12px; border-radius: 4px; }

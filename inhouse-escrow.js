@@ -97,6 +97,18 @@
     var d = new Date(t);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   }
+  function compactMoney(n) {
+    n = Number(n);
+    if (!isFinite(n)) n = 0;
+    var sign = n < 0 ? '-' : '';
+    var abs = Math.abs(n);
+    function trim(v) {
+      return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    }
+    if (abs >= 1000000) return sign + '$' + trim(abs / 1000000) + 'M';
+    if (abs >= 1000) return sign + '$' + trim(abs / 1000) + 'K';
+    return sign + '$' + String(Math.round(abs));
+  }
   function monthLabel(key) {
     var m = /^(\d{4})-(\d{2})$/.exec(key || '');
     if (!m) return key || '—';
@@ -173,6 +185,7 @@
     activityDate: activityDate,
     monthKey: monthKey,
     monthLabel: monthLabel,
+    compactMoney: compactMoney,
     summarize: summarize,
     previewTransactions: previewTransactions,
     previewMode: previewMode

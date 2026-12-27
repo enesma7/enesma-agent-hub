@@ -19,7 +19,7 @@ assert(!/Add to iPhone|Add to Android|add-iphone|add-android/.test(app), 'instal
 assert(!/ADD_IOS|ADD_ANDROID/.test(cfg), 'iOS and Android install URLs removed from config');
 assert(/ADD_EXTENSION/.test(cfg));
 assert(html.includes('app.js?v=73') && html.includes('app.css?v=52'));
-assert(html.includes('admin.js?v=4') && html.includes('admin.css?v=3') && html.includes('inhouse-escrow.js?v=1'));
+assert(html.includes('admin.js?v=5') && html.includes('admin.css?v=4') && html.includes('inhouse-escrow.js?v=2'));
 assert(app.includes('Broker Hub') && app.includes('id="adminMount"') && app.includes('#/broker-hub'));
 assert(app.includes("location.hash = '#/branding-media'") && app.includes("p === '/compliance'"));
 assert(app.includes("!isBrokerAdmin()"));

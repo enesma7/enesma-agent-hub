@@ -31,4 +31,8 @@ assert.strictEqual(sum.commission, 730000 * 0.025 + 15000 + 540000 * 0.025 + 489
 assert.ok(sum.months.length >= 3);
 assert.ok(sum.rows.every(r => r.property && r.agent && r.escrowNumber));
 assert.ok(!sum.rows.some(r => /Lime|University/.test(r.property)));
+assert.strictEqual(H.compactMoney(730000), '$730K');
+assert.strictEqual(H.compactMoney(1200000), '$1.2M');
+assert.strictEqual(H.compactMoney(610000), '$610K');
+assert.strictEqual(H.compactMoney(489000), '$489K');
 console.log('inhouse escrow tests ok');
