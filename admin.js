@@ -1,4 +1,4 @@
-/* ENESMA Agent Hub · Brokerage Admin Dashboard (Admin / Broker only).
+/* ENESMA Agent Hub · Broker Hub (Admin / Broker only).
  * Onboarding, Offboarding, User Records, and Brokerage E-Books live here.
  * E-Sign action "ob" proxies Transaction Center onboarding. User Records use E-Sign "agentRecords".
  * Overview metrics use Transaction Center dashboard / listUsers / publicAgents and E-Books ebLoad. */
@@ -124,6 +124,90 @@
     ]);
   }
 
+  function svgEl(name, attrs) {
+    var e = d.createElementNS('http://www.w3.org/2000/svg', name);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  function chartCard(title, svg) {
+    return el('section', { class: 'admin-chart' }, [el('h2', { text: title }), svg]);
+  }
+  function emptyChart() {
+    var svg = svgEl('svg', { viewBox: '0 0 320 160', class: 'admin-chart-svg', role: 'img' });
+    var t = svgEl('text', { x: '160', y: '86', 'text-anchor': 'middle', fill: '#000007', 'font-size': '18', 'font-weight': '650' });
+    t.textContent = '—';
+    svg.appendChild(t);
+    return svg;
+  }
+  function hBars(rows, uid) {
+    if (!rows.length) return emptyChart();
+    uid = uid || 'hub';
+    var max = Math.max.apply(null, rows.map(function (r) { return r.value; }).concat([1]));
+    var h = 28 + rows.length * 28;
+    var svg = svgEl('svg', { viewBox: '0 0 360 ' + h, class: 'admin-chart-svg', role: 'img' });
+    var defs = svgEl('defs');
+    var gold = svgEl('linearGradient', { id: uid + 'Gold', x1: '0', y1: '0', x2: '1', y2: '1' });
+    gold.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#EAD59E' }));
+    gold.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#D5BE87' }));
+    var red = svgEl('linearGradient', { id: uid + 'Red', x1: '0', y1: '0', x2: '1', y2: '1' });
+    red.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#EF0207' }));
+    red.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#9A0007' }));
+    defs.appendChild(gold); defs.appendChild(red); svg.appendChild(defs);
+    rows.forEach(function (r, i) {
+      var y = 16 + i * 28;
+      var lab = svgEl('text', { x: '0', y: String(y + 12), fill: '#000007', 'font-size': '12', 'font-weight': '650' });
+      lab.textContent = r.label;
+      svg.appendChild(lab);
+      var w = Math.max(4, Math.round((r.value / max) * 180));
+      svg.appendChild(svgEl('rect', { x: '118', y: String(y), width: String(w), height: '16', rx: '8', fill: r.tone === 'red' ? 'url(#' + uid + 'Red)' : 'url(#' + uid + 'Gold)' }));
+      var n = svgEl('text', { x: String(124 + w), y: String(y + 12), fill: '#000007', 'font-size': '12', 'font-weight': '700' });
+      n.textContent = String(r.value);
+      svg.appendChild(n);
+    });
+    return svg;
+  }
+  function monthBars(rows) {
+    if (!rows.length) return emptyChart();
+    var max = Math.max.apply(null, rows.map(function (r) { return r.value; }).concat([1]));
+    var svg = svgEl('svg', { viewBox: '0 0 360 180', class: 'admin-chart-svg', role: 'img' });
+    var defs = svgEl('defs');
+    var gold = svgEl('linearGradient', { id: 'hubGoldM', x1: '0', y1: '1', x2: '0', y2: '0' });
+    gold.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#D5BE87' }));
+    gold.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#EAD59E' }));
+    defs.appendChild(gold); svg.appendChild(defs);
+    var slot = 360 / rows.length;
+    rows.forEach(function (r, i) {
+      var bh = Math.max(4, Math.round((r.value / max) * 110));
+      var x = i * slot + slot * 0.22;
+      var w = slot * 0.56;
+      svg.appendChild(svgEl('rect', { x: String(x), y: String(138 - bh), width: String(w), height: String(bh), rx: '6', fill: 'url(#hubGoldM)' }));
+      var n = svgEl('text', { x: String(x + w / 2), y: String(132 - bh), 'text-anchor': 'middle', fill: '#000007', 'font-size': '11', 'font-weight': '700' });
+      n.textContent = String(r.value);
+      svg.appendChild(n);
+      var lab = svgEl('text', { x: String(x + w / 2), y: '162', 'text-anchor': 'middle', fill: '#000007', 'font-size': '11', 'font-weight': '650' });
+      lab.textContent = r.label;
+      svg.appendChild(lab);
+    });
+    return svg;
+  }
+  function monthLabel(key) {
+    var m = /^(\d{4})-(\d{2})$/.exec(key);
+    if (!m) return key;
+    return new Date(Number(m[1]), Number(m[2]) - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+  }
+  function monthKey(iso) {
+    var t = Date.parse(iso); if (!isFinite(t)) return '';
+    var dt = new Date(t);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+  }
+  function lastMonths(n) {
+    var out = [], now = new Date();
+    for (var i = n - 1; i >= 0; i--) {
+      var dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      out.push(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'));
+    }
+    return out;
+  }
   function renderOverview(root, state) {
     root.appendChild(el('div', { class: 'admin-kpis' }, [
       kpi('Active Agents', state.agents),
@@ -132,19 +216,48 @@
       kpi('Onboarding', state.onboarding),
       kpi('Offboarding', state.offboarding)
     ]));
+    var charts = el('div', { class: 'admin-charts' });
+    var counts = (state.dash && state.dash.counts) || null;
+    var statusRows = [];
+    if (counts) {
+      statusRows = [
+        { label: 'Active', value: Number(counts.Active) || 0, tone: 'gold' },
+        { label: 'In Escrow', value: Number(counts['In Escrow']) || 0, tone: 'gold' },
+        { label: 'Closed', value: Number(counts.Closed) || 0, tone: 'gold' },
+        { label: 'Pending Review', value: Number(state.reviews) || 0, tone: 'red' },
+        { label: 'Expired', value: Number(counts['Expired Contract']) || 0, tone: 'gold' },
+        { label: 'Cancelled', value: Number(counts.Cancelled) || 0, tone: 'red' }
+      ];
+    }
+    charts.appendChild(chartCard('Transactions By Status', counts ? hBars(statusRows, 'status') : emptyChart()));
+    var months = lastMonths(6), bag = {};
+    months.forEach(function (k) { bag[k] = 0; });
+    var txns = (state.dash && state.dash.transactions) || [];
+    txns.forEach(function (t) {
+      var key = monthKey(t.closedAt || t.updatedAt || t.createdAt || t.keyDate);
+      if (bag[key] != null) bag[key] += 1;
+    });
+    var monthRows = months.map(function (k) { return { label: monthLabel(k), value: bag[k] }; });
+    charts.appendChild(chartCard('Monthly Activity', state.dash ? monthBars(monthRows) : emptyChart()));
+    var pipe = [];
+    if (state.agents != null) pipe.push({ label: 'Active Agents', value: Number(state.agents) || 0, tone: 'gold' });
+    if (state.onboarding != null) pipe.push({ label: 'Onboarding', value: Number(state.onboarding) || 0, tone: 'gold' });
+    if (state.offboarding != null) pipe.push({ label: 'Offboarding', value: Number(state.offboarding) || 0, tone: 'red' });
+    charts.appendChild(chartCard('Agent Pipeline', pipe.length ? hBars(pipe, 'pipe') : emptyChart()));
+    root.appendChild(charts);
   }
 
   function renderOnboarding(root, files, list) {
-    var rows = files.filter(function (f) { return ONBOARD[f.status]; }).map(function (f) { return fileRow(f, '#/admin/onboarding/' + f.id); });
+    var rows = files.filter(function (f) { return ONBOARD[f.status]; }).map(function (f) { return fileRow(f, '#/broker-hub/onboarding/' + f.id); });
     root.appendChild(el('div', { class: 'admin-toolbar' }, [
       el('h2', { text: 'Onboarding' }),
-      el('button', { class: 'btn', type: 'button', text: 'Start Onboarding', onclick: function () { startModal(list, function () { location.hash = '#/admin/onboarding'; mount(d.getElementById('adminMount')); }); } })
+      el('button', { class: 'btn', type: 'button', text: 'Start Onboarding', onclick: function () { startModal(list, function () { location.hash = '#/broker-hub/onboarding'; mount(d.getElementById('adminMount')); }); } })
     ]));
     root.appendChild(table(['Name', 'Role', 'Status', 'Started', 'Updated'], rows, 'None Yet'));
   }
 
   function renderOffboarding(root, files) {
-    var rows = files.filter(function (f) { return OFFBOARD[f.status]; }).map(function (f) { return fileRow(f, '#/admin/offboarding/' + f.id); });
+    var rows = files.filter(function (f) { return OFFBOARD[f.status]; }).map(function (f) { return fileRow(f, '#/broker-hub/offboarding/' + f.id); });
     root.appendChild(el('div', { class: 'admin-toolbar' }, [el('h2', { text: 'Offboarding' })]));
     root.appendChild(table(['Name', 'Role', 'Status', 'Started', 'Updated'], rows, 'None Yet'));
   }
@@ -229,7 +342,7 @@
   }
 
   function renderDetail(root, id, kind) {
-    root.appendChild(el('a', { class: 'admin-back', href: kind === 'offboarding' ? '#/admin/offboarding' : '#/admin/onboarding', text: kind === 'offboarding' ? 'Offboarding' : 'Onboarding' }));
+    root.appendChild(el('a', { class: 'admin-back', href: kind === 'offboarding' ? '#/broker-hub/offboarding' : '#/broker-hub/onboarding', text: kind === 'offboarding' ? 'Offboarding' : 'Onboarding' }));
     var msg = el('p', { class: 'admin-msg' });
     root.appendChild(msg);
     var host = el('div', { class: 'admin-detail' });
@@ -291,6 +404,7 @@
   }
 
   function tabFromPath(p) {
+    p = String(p || '').replace(/^\/broker-hub/, '/admin');
     if (p.indexOf('/admin/onboarding/') === 0) return { tab: 'onboarding', id: p.slice('/admin/onboarding/'.length) };
     if (p.indexOf('/admin/offboarding/') === 0) return { tab: 'offboarding', id: p.slice('/admin/offboarding/'.length) };
     if (p === '/admin/onboarding') return { tab: 'onboarding' };
@@ -308,13 +422,13 @@
     var path = (location.hash || '#/').replace(/^#/, '') || '/';
     if (path.charAt(0) !== '/') path = '/' + path;
     var view = tabFromPath(path.replace(/\/+$/, '') || '/');
-    root.appendChild(el('h1', { text: 'Brokerage Admin' }));
+    root.appendChild(el('h1', { text: 'Broker Hub' }));
     var tabs = el('div', { class: 'admin-tabs', role: 'tablist' }, [
-      ['overview', 'Overview', '#/admin'],
-      ['onboarding', 'Onboarding', '#/admin/onboarding'],
-      ['offboarding', 'Offboarding', '#/admin/offboarding'],
-      ['records', 'User Records', '#/admin/records'],
-      ['ebooks', 'Brokerage E-Books', '#/admin/ebooks']
+      ['overview', 'Overview', '#/broker-hub'],
+      ['onboarding', 'Onboarding', '#/broker-hub/onboarding'],
+      ['offboarding', 'Offboarding', '#/broker-hub/offboarding'],
+      ['records', 'User Records', '#/broker-hub/records'],
+      ['ebooks', 'Brokerage E-Books', '#/broker-hub/ebooks']
     ].map(function (t) {
       return el('button', { type: 'button', role: 'tab', class: view.tab === t[0] ? 'on' : '', text: t[1], onclick: function () { location.hash = t[2]; } });
     }));
@@ -325,7 +439,7 @@
     if (view.tab === 'records') { renderRecords(body); return; }
     if (view.tab === 'ebooks') { renderBooks(body); return; }
 
-    var state = { agents: null, txns: null, reviews: null, onboarding: null, offboarding: null };
+    var state = { agents: null, txns: null, reviews: null, onboarding: null, offboarding: null, dash: null };
     var kpiHost = el('div');
     body.appendChild(kpiHost);
     renderOverview(kpiHost, state);
@@ -345,6 +459,7 @@
     });
     Auth.api('dashboard', { scope: 'company' }).then(function (d0) {
       var c = (d0 && d0.counts) || {};
+      state.dash = d0 || null;
       state.txns = (Number(c.Active) || 0) + (Number(c['In Escrow']) || 0);
       state.reviews = (Number(d0.pendingReview) || 0) + (Number(d0.cancelRequests) || 0);
       paintKpis();

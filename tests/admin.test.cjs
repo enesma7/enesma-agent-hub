@@ -2,9 +2,13 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = rd('app.js'), html = rd('index.html'), admin = rd('admin.js'), css = rd('admin.css');
 
-assert(html.includes('admin.js?v=2') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
-assert(app.includes('function isBrokerAdmin()') && app.includes('id="adminBtn"'));
-assert(app.includes("if ((p === '/admin' || p.indexOf('/admin/') === 0) && S.user && !isBrokerAdmin())"));
+assert(html.includes('admin.js?v=3') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
+assert(app.includes('function isBrokerAdmin()') && app.includes('id="adminBtn"') && app.includes('Broker Hub'));
+assert(app.includes('function isBrokerHubPath(p)') && app.includes("p === '/broker-hub'"));
+assert(app.includes('isBrokerHubPath(p) && S.user && !isBrokerAdmin()'));
+assert(!app.includes('>Admin</a>') && !admin.includes('Brokerage Admin'));
+assert(admin.includes("text: 'Broker Hub'") && admin.includes('Transactions By Status') && admin.includes('Monthly Activity') && admin.includes('Agent Pipeline'));
+assert(admin.includes('createElementNS') && css.includes('.admin-charts') && admin.includes('#EAD59E') && admin.includes('#EF0207'));
 assert(app.includes("location.hash = '#/'"));
 assert(admin.includes("ob('obList')") && admin.includes("ob('obStart'") && admin.includes("ob('obOffboard'") && admin.includes("ob('obGet'"));
 assert(admin.includes("esCall('agentRecords')") && admin.includes("Auth.api('ebLoad')") && admin.includes("Auth.api('dashboard'"));

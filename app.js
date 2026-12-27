@@ -237,6 +237,9 @@
       return '<a href="#/agents/' + h(a.slug) + '">' + h(a.name) + '</a>';
     }).join('');
   }
+  function isBrokerHubPath(p) {
+    return p === '/admin' || p.indexOf('/admin/') === 0 || p === '/broker-hub' || p.indexOf('/broker-hub/') === 0;
+  }
   function isBrokerAdmin() {
     var u = S.user || {};
     if (window.HubRoster && HubRoster.isAdmin && HubRoster.isAdmin(u)) return true;
@@ -280,7 +283,7 @@
       '<div class="profile-drop" id="profileDrop" role="menu">' +
         '<button type="button" role="menuitem" id="myProfile">Profile</button>' +
         '<button type="button" role="menuitem" id="myConnections">Connections</button>' +
-        (isBrokerAdmin() ? '<a role="menuitem" class="profile-admin" id="adminBtn" href="#/admin">Admin</a>' : '') +
+        (isBrokerAdmin() ? '<a role="menuitem" class="profile-admin" id="adminBtn" href="#/broker-hub">Broker Hub</a>' : '') +
         '<button type="button" role="menuitem" id="signOut">Sign Out</button>' +
       '</div></div>';
   }
@@ -457,7 +460,7 @@
       { t: 'Branding & Media', s: 'Logos, Colors, And Videos', h: '#/branding-media' },
       { t: 'Office Policies', s: 'Policies & Procedures Manual', h: '#/compliance/office-policies' },
     ];
-    if (isBrokerAdmin()) items.push({ t: 'Brokerage Admin', s: 'Onboarding, Offboarding, User Records', h: '#/admin' });
+    if (isBrokerAdmin()) items.push({ t: 'Broker Hub', s: 'Onboarding, Offboarding, User Records', h: '#/broker-hub' });
     items.push(
       { t: 'Office Listings', s: 'Current ENESMA Listings', h: '#/listings' },
       { t: 'Office Hubs', s: 'Reserve A Desk Or The Conference Room', h: '#/office-hubs' },
@@ -1443,7 +1446,7 @@
   function pageFor(p) {
     if (p === '/') return pageHome();
     if (p === '/branding-media') return pageBrandingMedia();
-    if (p === '/admin' || p.indexOf('/admin/') === 0) return pageAdmin();
+    if (isBrokerHubPath(p)) return pageAdmin();
     if (p === '/compliance') return pageCompliance();
     if (p === '/compliance/transaction-checklists' || p === '/compliance/checklists') return pageChecklists();
     if (p === '/compliance/c-a-r-legal-hotline' || p === '/compliance/legal-hotline') return pageLegal();
@@ -1469,11 +1472,16 @@
     var map = {
       '/': 'AGENT HUB',
       '/branding-media': 'Branding & Media',
-      '/admin': 'Brokerage Admin',
+      '/admin': 'Broker Hub',
       '/admin/onboarding': 'Onboarding',
       '/admin/offboarding': 'Offboarding',
       '/admin/records': 'User Records',
       '/admin/ebooks': 'Brokerage E-Books',
+      '/broker-hub': 'Broker Hub',
+      '/broker-hub/onboarding': 'Onboarding',
+      '/broker-hub/offboarding': 'Offboarding',
+      '/broker-hub/records': 'User Records',
+      '/broker-hub/ebooks': 'Brokerage E-Books',
       '/compliance': 'COMPLIANCE',
       '/compliance/transaction-checklists': 'Transaction Checklists',
       '/compliance/c-a-r-legal-hotline': 'C.A.R. Legal Hotline',
@@ -1496,7 +1504,7 @@
       '/preferred-partners': 'PREFERRED PARTNERS'
     };
     var current = path();
-    if (current.indexOf('/admin/') === 0) return 'Brokerage Admin';
+    if (isBrokerHubPath(current)) return 'Broker Hub';
     if (current.indexOf('/agents/') === 0 && window.HubRoster) {
       var person = HubRoster.bySlug(current.slice('/agents/'.length));
       if (person) return person.name;
@@ -2230,7 +2238,7 @@
     bindHolidayTiles();
     bindHomeSearch();
     bindBrandPage();
-    if ((path() === '/admin' || path().indexOf('/admin/') === 0) && window.HubAdmin) HubAdmin.mount(qs('#adminMount'));
+    if (isBrokerHubPath(path()) && window.HubAdmin) HubAdmin.mount(qs('#adminMount'));
     loadAttention();
     bindW9();
     bindFile();
@@ -2405,8 +2413,8 @@
       admin.role = 'menuitem';
       admin.className = 'profile-admin';
       admin.id = 'adminBtn';
-      admin.href = '#/admin';
-      admin.textContent = 'Admin';
+      admin.href = '#/broker-hub';
+      admin.textContent = 'Broker Hub';
       var out = qs('#signOut');
       if (out) drop.insertBefore(admin, out);
       else drop.appendChild(admin);
@@ -2539,7 +2547,7 @@
         cachedName = '';
         maybeWriteCache();
         paintUser();
-        if ((path() === '/admin' || path().indexOf('/admin/') === 0) && view === 'app') renderApp();
+        if (isBrokerHubPath(path()) && view === 'app') renderApp();
       }).catch(function (err) {
         if (!S.token || (err && err.code === 'AUTH')) {
           wipePrivateMemory();
@@ -2575,7 +2583,7 @@
       location.hash = '#/';
       return;
     }
-    if ((p === '/admin' || p.indexOf('/admin/') === 0) && S.user && !isBrokerAdmin()) {
+    if (isBrokerHubPath(p) && S.user && !isBrokerAdmin()) {
       location.hash = '#/';
       return;
     }
