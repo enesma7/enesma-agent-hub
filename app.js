@@ -1481,6 +1481,8 @@
       '/broker-hub/onboarding': 'Onboarding',
       '/broker-hub/offboarding': 'Offboarding',
       '/broker-hub/records': 'User Records',
+      '/broker-hub/partners': 'Preferred Partners',
+      '/admin/partners': 'Preferred Partners',
       '/broker-hub/ebooks': 'Brokerage E-Books',
       '/broker-hub/inhouse': 'In-House Escrows',
       '/admin/inhouse': 'In-House Escrows',

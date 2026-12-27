@@ -2,9 +2,10 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = rd('app.js'), html = rd('index.html'), admin = rd('admin.js'), css = rd('admin.css');
 
-assert(html.includes('inhouse-escrow.js?v=2') && html.indexOf('inhouse-escrow.js') < html.indexOf('admin.js'), 'inhouse helper loads before admin.js');
-assert(html.includes('inhouse-lender.js?v=1') && html.indexOf('inhouse-lender.js') < html.indexOf('admin.js'), 'lender helper loads before admin.js');
-assert(html.includes('admin.js?v=6') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
+assert(html.includes('preferred-partners.js?v=1') && html.indexOf('preferred-partners.js') < html.indexOf('admin.js'), 'partners helper loads before admin.js');
+assert(html.includes('inhouse-escrow.js?v=3') && html.indexOf('inhouse-escrow.js') < html.indexOf('admin.js'), 'inhouse helper loads before admin.js');
+assert(html.includes('inhouse-lender.js?v=2') && html.indexOf('inhouse-lender.js') < html.indexOf('admin.js'), 'lender helper loads before admin.js');
+assert(html.includes('admin.js?v=7') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
 assert(app.includes('function isBrokerAdmin()') && app.includes('id="adminBtn"') && app.includes('Broker Hub'));
 assert(app.includes('function isBrokerHubPath(p)') && app.includes("p === '/broker-hub'"));
 assert(app.includes('isBrokerHubPath(p) && S.user && !isBrokerAdmin()'));
@@ -14,8 +15,11 @@ assert(admin.includes('createElementNS') && css.includes('.admin-charts') && adm
 assert(app.includes("location.hash = '#/'"));
 assert(admin.includes("ob('obList')") && admin.includes("ob('obStart'") && admin.includes("ob('obOffboard'") && admin.includes("ob('obGet'"));
 assert(admin.includes("esCall('agentRecords')") && admin.includes("Auth.api('ebLoad')") && admin.includes("Auth.api('dashboard'"));
-assert(admin.includes("text: 'Onboarding'") && admin.includes("text: 'Offboarding'") && admin.includes("text: 'User Records'") && admin.includes("text: 'Brokerage E-Books'") && admin.includes("text: 'In-House Escrows'") && admin.includes("text: 'In-House Lenders'"));
-assert(admin.includes('Monthly Volume & Count') && admin.includes('Gross Commission') && admin.includes('#/broker-hub/inhouse') && admin.includes('#/broker-hub/lenders'));
+assert(admin.includes("text: 'Onboarding'") && admin.includes("text: 'Offboarding'") && admin.includes("text: 'User Records'") && admin.includes("'Preferred Partners'") && admin.includes("text: 'Brokerage E-Books'") && admin.includes("text: 'In-House Escrows'") && admin.includes("text: 'In-House Lenders'"));
+assert(admin.indexOf("['records', 'User Records'") < admin.indexOf("['partners', 'Preferred Partners'") && admin.indexOf("['partners', 'Preferred Partners'") < admin.indexOf("['ebooks', 'Brokerage E-Books'"));
+assert(admin.includes('Monthly Volume & Count') && admin.includes('Gross Commission') && admin.includes('#/broker-hub/inhouse') && admin.includes('#/broker-hub/lenders') && admin.includes('#/broker-hub/partners'));
+assert(admin.includes('Add Escrow Company') && admin.includes('Add Lender') && admin.includes('Match Aliases') && admin.includes('Loan Officer Name') && admin.includes('Remove Partner'));
+assert(admin.includes("getPreferredPartners") === false && rd('preferred-partners.js').includes("getPreferredPartners") && rd('preferred-partners.js').includes('escrow-safeguard'));
 assert(admin.includes('All Lenders') && admin.includes('Deal Count') && admin.includes('Eileen Mirabal') === false);
 assert(admin.includes('compactMoney') && admin.includes("String(r.count)"));
 assert(admin.includes('Active Agents') && admin.includes('Active Transactions') && admin.includes('Pending Reviews'));

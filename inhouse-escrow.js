@@ -48,7 +48,16 @@
   function compactCompany(v) {
     return normCompany(v).replace(/\s+/g, '');
   }
-  function isSafeguardEscrow(txn) {
+  function partnersApi() {
+    if (typeof HubPartners !== 'undefined' && HubPartners) return HubPartners;
+    if (typeof require === 'function') {
+      try { return require('./preferred-partners.js'); } catch (e) { return null; }
+    }
+    return null;
+  }
+  function isSafeguardEscrow(txn, partners) {
+    var P = partnersApi();
+    if (P && P.matchEscrow) return !!P.matchEscrow(txn, partners || (P.defaults && P.defaults()));
     if (!txn) return false;
     var company = normCompany(field(txn, 'escrowCompany'));
     var compact = compactCompany(company);
@@ -134,8 +143,8 @@
       date: date
     };
   }
-  function summarize(txns) {
-    var rows = (txns || []).filter(isSafeguardEscrow).map(rowOf);
+  function summarize(txns, partners) {
+    var rows = (txns || []).filter(function (t) { return isSafeguardEscrow(t, partners); }).map(rowOf);
     var volume = 0, commission = 0, inEscrow = 0, closed = 0;
     var months = {};
     rows.forEach(function (r) {

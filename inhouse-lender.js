@@ -41,7 +41,27 @@
     ].map(function (v) { return String(v || '').toLowerCase(); }).join(' ');
     return raw + ' ' + norm(raw);
   }
-  function getInHouseLender(txn) {
+  function partnersApi() {
+    if (typeof HubPartners !== 'undefined' && HubPartners) return HubPartners;
+    if (typeof require === 'function') {
+      try { return require('./preferred-partners.js'); } catch (e) { return null; }
+    }
+    return null;
+  }
+  function lenderCatalog(partners) {
+    var P = partnersApi();
+    var list = partners || (P && P.defaults && P.defaults()) || [];
+    var fromPartners = list.filter(function (p) { return p && p.type === 'lender' && p.active !== false; }).map(function (p) {
+      return { id: p.id, name: p.contact_name || p.company, company: p.company };
+    });
+    return fromPartners.length ? fromPartners : LENDERS;
+  }
+  function getInHouseLender(txn, partners) {
+    var P = partnersApi();
+    if (P && P.matchLender) {
+      var hit = P.matchLender(txn, partners || (P.defaults && P.defaults()));
+      return hit ? hit.id : null;
+    }
     if (!txn) return null;
     var hay = haystack(txn);
     if (!hay) return null;
@@ -61,8 +81,9 @@
     ) return 'eileen-mirabal';
     return null;
   }
-  function lenderById(id) {
-    for (var i = 0; i < LENDERS.length; i++) if (LENDERS[i].id === id) return LENDERS[i];
+  function lenderById(id, partners) {
+    var list = lenderCatalog(partners);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
   function saleAmount(txn) { return IH ? IH.saleAmount(txn) : 0; }
@@ -74,9 +95,9 @@
     var intake = parseIntake(txn);
     return (txn && (txn.title || txn.address)) || intake.address || '—';
   }
-  function rowOf(txn) {
-    var id = getInHouseLender(txn);
-    var info = lenderById(id) || {};
+  function rowOf(txn, partners) {
+    var id = getInHouseLender(txn, partners);
+    var info = lenderById(id, partners) || {};
     var date = activityDate(txn);
     return {
       id: txn.id || '',
@@ -125,12 +146,13 @@
     });
     return Object.keys(months).sort().map(function (k) { return months[k]; });
   }
-  function summarize(txns, lenderId) {
-    var all = (txns || []).filter(function (t) { return !!getInHouseLender(t); }).map(rowOf);
+  function summarize(txns, lenderId, partners) {
+    var catalog = lenderCatalog(partners);
+    var all = (txns || []).filter(function (t) { return !!getInHouseLender(t, partners); }).map(function (t) { return rowOf(t, partners); });
     var per = {};
-    LENDERS.forEach(function (info) { per[info.id] = emptyBucket(info); });
+    catalog.forEach(function (info) { per[info.id] = emptyBucket(info); });
     all.forEach(function (row) { if (per[row.lenderId]) addRow(per[row.lenderId], row); });
-    LENDERS.forEach(function (info) { per[info.id].months = monthsOf(per[info.id].rows); });
+    catalog.forEach(function (info) { per[info.id].months = monthsOf(per[info.id].rows); });
     var rows = lenderId ? all.filter(function (r) { return r.lenderId === lenderId; }) : all;
     var volume = 0, commission = 0, inEscrow = 0, closed = 0;
     rows.forEach(function (r) {
@@ -147,7 +169,7 @@
       inEscrow: inEscrow,
       closed: closed,
       months: monthsOf(rows),
-      lenders: LENDERS.map(function (info) { return per[info.id]; })
+      lenders: catalog.map(function (info) { return per[info.id]; })
     };
   }
   function previewTransactions() {

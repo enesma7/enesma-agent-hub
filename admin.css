@@ -101,11 +101,22 @@
 .admin-lender-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .admin-lender-stats b { display: block; font-size: 18px; font-weight: 700; color: #000007; }
 .admin-lender-stats span { display: block; margin-top: 2px; font-size: 12px; font-weight: 650; color: rgba(0,0,7,.62); }
+.admin-partners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 28px; }
+.admin-partner-card {
+  position: relative; overflow: hidden; background: #FBFBFB; color: #000007;
+  border: 1px solid rgba(0,0,7,.1); border-radius: 16px; padding: 16px 16px 14px;
+}
+.admin-partner-card:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background-image: linear-gradient(180deg, #EAD59E, #D5BE87); }
+.admin-partner-card h3 { margin: 0; font-size: 18px; font-weight: 650; color: #000007; }
+.admin-partner-card strong { display: block; margin-top: 4px; font-size: 13px; font-weight: 650; color: #000007; }
+.admin-partner-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 4px; }
+.admin-partner-meta span { font-size: 13px; font-weight: 650; color: #000007; }
+.admin-partner-name { margin: 0 0 8px; font-size: 16px; font-weight: 650; color: #000007; }
 @media (max-width: 980px) {
-  .admin-kpis, .admin-kpis-six, .admin-kpis-five, .admin-kpis-two, .admin-books, .admin-charts, .admin-lenders { grid-template-columns: 1fr 1fr; }
+  .admin-kpis, .admin-kpis-six, .admin-kpis-five, .admin-kpis-two, .admin-books, .admin-charts, .admin-lenders, .admin-partners { grid-template-columns: 1fr 1fr; }
   .admin-form { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .admin-kpis, .admin-kpis-six, .admin-kpis-five, .admin-kpis-two, .admin-books, .admin-charts, .admin-lenders { grid-template-columns: 1fr; }
+  .admin-kpis, .admin-kpis-six, .admin-kpis-five, .admin-kpis-two, .admin-books, .admin-charts, .admin-lenders, .admin-partners { grid-template-columns: 1fr; }
   .admin-kv { grid-template-columns: 1fr; }
 }

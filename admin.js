@@ -4,7 +4,7 @@
  * Overview metrics use Transaction Center dashboard / listUsers / publicAgents and E-Books ebLoad. */
 (function (w, d) {
   'use strict';
-  var Auth = w.HubAuth, CFG = w.HUB || {}, IH = w.HubInhouse, IL = w.HubInhouseLender;
+  var Auth = w.HubAuth, CFG = w.HUB || {}, IH = w.HubInhouse, IL = w.HubInhouseLender, HP = w.HubPartners;
   if (!Auth) return;
   var esTok = '';
   var STATUS = { invited: 'Invited', intake: 'Intake Submitted', packet_sent: 'Out For Signature', signed: 'Signed · DRE Pending', active: 'Active', offboarding: 'Offboarding', terminated: 'Offboarded', canceled: 'Canceled' };
@@ -61,12 +61,14 @@
     if (n == null || n === '') return '—';
     return '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
   }
+  function partnerList() { return HP ? HP.current() : []; }
+  function loadPartners() { return HP ? HP.load() : Promise.resolve([]); }
   function inhouseSummary(state) {
     var txns = (state && state.inhouse) || [];
-    return IH ? IH.summarize(txns) : { rows: [], count: 0, volume: 0, commission: 0, inEscrow: 0, closed: 0, months: [] };
+    return IH ? IH.summarize(txns, (state && state.partners) || partnerList()) : { rows: [], count: 0, volume: 0, commission: 0, inEscrow: 0, closed: 0, months: [] };
   }
-  function lenderSummary(txns, lenderId) {
-    return IL ? IL.summarize(txns || [], lenderId) : { rows: [], count: 0, volume: 0, commission: 0, inEscrow: 0, closed: 0, months: [], lenders: [] };
+  function lenderSummary(txns, lenderId, partners) {
+    return IL ? IL.summarize(txns || [], lenderId, partners || partnerList()) : { rows: [], count: 0, volume: 0, commission: 0, inEscrow: 0, closed: 0, months: [], lenders: [] };
   }
   function dualMonthChart(months) {
     if (!months.length) return emptyChart();
@@ -472,6 +474,7 @@
     if (p === '/admin/onboarding') return { tab: 'onboarding' };
     if (p === '/admin/offboarding') return { tab: 'offboarding' };
     if (p === '/admin/records') return { tab: 'records' };
+    if (p === '/admin/partners') return { tab: 'partners' };
     if (p === '/admin/ebooks') return { tab: 'ebooks' };
     if (p === '/admin/inhouse') return { tab: 'inhouse' };
     if (p === '/admin/lenders') return { tab: 'lenders' };
@@ -492,6 +495,7 @@
       ['onboarding', 'Onboarding', '#/broker-hub/onboarding'],
       ['offboarding', 'Offboarding', '#/broker-hub/offboarding'],
       ['records', 'User Records', '#/broker-hub/records'],
+      ['partners', 'Preferred Partners', '#/broker-hub/partners'],
       ['ebooks', 'Brokerage E-Books', '#/broker-hub/ebooks'],
       ['inhouse', 'In-House Escrows', '#/broker-hub/inhouse'],
       ['lenders', 'In-House Lenders', '#/broker-hub/lenders']
@@ -503,11 +507,12 @@
     root.appendChild(body);
     if (view.id) { renderDetail(body, view.id, view.tab); return; }
     if (view.tab === 'records') { renderRecords(body); return; }
+    if (view.tab === 'partners') { renderPartners(body); return; }
     if (view.tab === 'ebooks') { renderBooks(body); return; }
     if (view.tab === 'inhouse') { renderInhouse(body); return; }
     if (view.tab === 'lenders') { renderLenders(body); return; }
 
-    var state = { agents: null, txns: null, reviews: null, onboarding: null, offboarding: null, dash: null, inhouse: null };
+    var state = { agents: null, txns: null, reviews: null, onboarding: null, offboarding: null, dash: null, inhouse: null, partners: null };
     var kpiHost = el('div');
     body.appendChild(kpiHost);
     renderOverview(kpiHost, state);
@@ -530,9 +535,15 @@
       state.dash = d0 || null;
       state.txns = (Number(c.Active) || 0) + (Number(c['In Escrow']) || 0);
       state.reviews = (Number(d0.pendingReview) || 0) + (Number(d0.cancelRequests) || 0);
-      return loadInhouse(d0).then(function (rows) { state.inhouse = rows; paintKpis(); });
+      return loadPartners().then(function (partners) {
+        state.partners = partners;
+        return loadInhouse(d0);
+      }).then(function (rows) { state.inhouse = rows; paintKpis(); });
     }).catch(function () {
-      return loadInhouse(null).then(function (rows) { state.inhouse = rows; paintKpis(); });
+      return loadPartners().then(function (partners) {
+        state.partners = partners;
+        return loadInhouse(null);
+      }).then(function (rows) { state.inhouse = rows; paintKpis(); });
     });
 
     ob('obList').then(function (d0) {
@@ -589,12 +600,17 @@
     var host = el('div');
     root.appendChild(host);
     host.appendChild(el('div', { class: 'admin-empty', text: 'Loading…' }));
-    Auth.api('dashboard', { scope: 'company' }).then(function (d0) {
-      return loadInhouse(d0);
-    }).catch(function () {
-      return loadInhouse(null);
-    }).then(function (txns) {
-      var sum = inhouseSummary({ inhouse: txns });
+    loadPartners().then(function (partners) {
+      return Auth.api('dashboard', { scope: 'company' }).then(function (d0) {
+        return loadInhouse(d0);
+      }).catch(function () {
+        return loadInhouse(null);
+      }).then(function (txns) {
+        return { txns: txns, partners: partners };
+      });
+    }).then(function (pack) {
+      var txns = pack.txns;
+      var sum = inhouseSummary({ inhouse: txns, partners: pack.partners });
       var month = '';
       function draw() {
         host.innerHTML = '';
@@ -638,16 +654,22 @@
     var host = el('div');
     root.appendChild(host);
     host.appendChild(el('div', { class: 'admin-empty', text: 'Loading…' }));
-    Auth.api('dashboard', { scope: 'company' }).then(function (d0) {
-      return loadInhouse(d0);
-    }).catch(function () {
-      return loadInhouse(null);
-    }).then(function (txns) {
+    loadPartners().then(function (partners) {
+      return Auth.api('dashboard', { scope: 'company' }).then(function (d0) {
+        return loadInhouse(d0);
+      }).catch(function () {
+        return loadInhouse(null);
+      }).then(function (txns) {
+        return { txns: txns, partners: partners };
+      });
+    }).then(function (pack) {
+      var txns = pack.txns;
+      var partners = pack.partners;
       var lenderId = '';
       var month = '';
       function draw() {
-        var sum = lenderSummary(txns, lenderId || null);
-        var all = lenderSummary(txns);
+        var sum = lenderSummary(txns, lenderId || null, partners);
+        var all = lenderSummary(txns, null, partners);
         host.innerHTML = '';
         host.appendChild(el('div', { class: 'admin-toolbar' }, [el('h2', { text: 'In-House Lenders' })]));
         host.appendChild(el('div', { class: 'admin-lenders' }, all.lenders.map(function (L) {
@@ -663,7 +685,7 @@
             ])
           ]);
         })));
-        var pills = [{ id: '', name: 'All Lenders' }].concat((IL && IL.lenders) || []);
+        var pills = [{ id: '', name: 'All Lenders' }].concat(all.lenders.map(function (L) { return { id: L.id, name: L.name }; }));
         host.appendChild(el('div', { class: 'admin-seg', role: 'group', 'aria-label': 'Lender' }, pills.map(function (p) {
           return el('button', { type: 'button', class: lenderId === p.id ? 'on' : '', text: p.name, onclick: function () { lenderId = p.id; month = ''; draw(); } });
         })));
@@ -699,6 +721,118 @@
       }
       draw();
     });
+  }
+
+  function partnerCard(p, onEdit, onRemove) {
+    var title = p.type === 'lender' ? (p.contact_name || p.company) : p.company;
+    var kids = [
+      el('h3', { text: title }),
+      p.type === 'lender' ? el('strong', { text: p.company }) : null,
+      el('div', { class: 'admin-partner-meta' }, [
+        p.phone ? el('span', { text: p.phone }) : null,
+        p.email ? el('span', { text: p.email }) : null,
+        p.nmls ? el('span', { text: 'NMLS ' + p.nmls }) : null
+      ]),
+      el('div', { class: 'admin-acts' }, [
+        el('button', { class: 'btn ghost', type: 'button', text: 'Edit', onclick: onEdit }),
+        el('button', { class: 'btn', type: 'button', text: 'Remove', onclick: onRemove })
+      ])
+    ];
+    return el('article', { class: 'admin-partner-card' }, kids);
+  }
+  function partnerForm(type, existing, onSaved) {
+    var p = existing || { type: type };
+    var company = el('input', { value: p.company || '', maxlength: 120 });
+    var contact = el('input', { value: p.contact_name || '', maxlength: 80 });
+    var phone = el('input', { type: 'tel', value: p.phone || '', maxlength: 40 });
+    var email = el('input', { type: 'email', value: p.email || '', maxlength: 120 });
+    var nmls = el('input', { value: p.nmls || '', maxlength: 20 });
+    var aliases = el('input', { value: p.aliases || '', maxlength: 240 });
+    var err = el('p', { class: 'admin-msg' });
+    var fields = [];
+    if (type === 'lender') {
+      fields.push(el('label', null, ['Loan Officer Name', contact]));
+      fields.push(el('label', null, ['Lender Company', company]));
+    } else {
+      fields.push(el('label', { class: 'admin-span' }, ['Company Name', company]));
+    }
+    fields.push(el('label', null, ['Phone', phone]));
+    fields.push(el('label', null, ['Email', email]));
+    if (type === 'lender') fields.push(el('label', null, ['NMLS Number', nmls]));
+    fields.push(el('label', { class: 'admin-span' }, ['Match Aliases', aliases]));
+    var save = el('button', { class: 'btn', type: 'button', text: 'Save' });
+    save.onclick = function () {
+      err.textContent = ''; err.className = 'admin-msg';
+      if (type === 'escrow' && !company.value.trim()) { err.textContent = 'Enter A Company Name.'; err.className = 'admin-msg bad'; return; }
+      if (type === 'lender' && !contact.value.trim()) { err.textContent = 'Enter A Loan Officer Name.'; err.className = 'admin-msg bad'; return; }
+      if (type === 'lender' && !company.value.trim()) { err.textContent = 'Enter A Lender Company.'; err.className = 'admin-msg bad'; return; }
+      busy(save, true, 'Saving…');
+      HP.save({
+        id: p.id || '',
+        type: type,
+        company: company.value.trim(),
+        contact_name: type === 'lender' ? contact.value.trim() : '',
+        phone: phone.value.trim(),
+        email: email.value.trim(),
+        nmls: type === 'lender' ? nmls.value.trim() : '',
+        aliases: aliases.value.trim(),
+        active: true
+      }).then(function () {
+        closeModal();
+        onSaved();
+      }).catch(function (e) {
+        busy(save, false);
+        err.textContent = e.message || 'Could Not Save.';
+        err.className = 'admin-msg bad';
+      });
+    };
+    openModal(existing ? (type === 'lender' ? 'Edit Lender' : 'Edit Escrow Company') : (type === 'lender' ? 'Add Lender' : 'Add Escrow Company'), el('div', null, [
+      el('div', { class: 'admin-form' }, fields),
+      err,
+      el('div', { class: 'admin-acts' }, [
+        save,
+        el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: closeModal })
+      ])
+    ]));
+  }
+  function confirmRemove(partner, onDone) {
+    var go = el('button', { class: 'btn', type: 'button', text: 'Remove' });
+    go.onclick = function () {
+      busy(go, true, 'Removing…');
+      HP.remove(partner.id).then(function () { closeModal(); onDone(); }).catch(function () { busy(go, false); });
+    };
+    openModal('Remove Partner', el('div', null, [
+      el('p', { class: 'admin-partner-name', text: partner.type === 'lender' ? (partner.contact_name || partner.company) : partner.company }),
+      el('div', { class: 'admin-acts' }, [
+        go,
+        el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: closeModal })
+      ])
+    ]));
+  }
+  function renderPartners(root) {
+    var host = el('div');
+    root.appendChild(host);
+    function draw(list) {
+      host.innerHTML = '';
+      var escrows = list.filter(function (p) { return p.type === 'escrow'; });
+      var lenders = list.filter(function (p) { return p.type === 'lender'; });
+      host.appendChild(el('div', { class: 'admin-toolbar' }, [
+        el('h2', { text: 'Escrow Companies' }),
+        el('button', { class: 'btn', type: 'button', text: 'Add Escrow Company', onclick: function () { partnerForm('escrow', null, function () { draw(HP.current()); }); } })
+      ]));
+      host.appendChild(el('div', { class: 'admin-partners' }, escrows.length ? escrows.map(function (p) {
+        return partnerCard(p, function () { partnerForm('escrow', p, function () { draw(HP.current()); }); }, function () { confirmRemove(p, function () { draw(HP.current()); }); });
+      }) : [el('div', { class: 'admin-empty', text: 'None Yet' })]));
+      host.appendChild(el('div', { class: 'admin-toolbar' }, [
+        el('h2', { text: 'Lenders' }),
+        el('button', { class: 'btn', type: 'button', text: 'Add Lender', onclick: function () { partnerForm('lender', null, function () { draw(HP.current()); }); } })
+      ]));
+      host.appendChild(el('div', { class: 'admin-partners' }, lenders.length ? lenders.map(function (p) {
+        return partnerCard(p, function () { partnerForm('lender', p, function () { draw(HP.current()); }); }, function () { confirmRemove(p, function () { draw(HP.current()); }); });
+      }) : [el('div', { class: 'admin-empty', text: 'None Yet' })]));
+    }
+    host.appendChild(el('div', { class: 'admin-empty', text: 'Loading…' }));
+    loadPartners().then(draw);
   }
 
   w.HubAdmin = { mount: mount, isAdmin: isAdminUser };
