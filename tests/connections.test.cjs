@@ -4,9 +4,9 @@ const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(roo
 const html = rd('index.html'), profile = rd('profile.js'), conn = rd('connections.js'), gb = rd('connections-grokbot.js'), css = rd('connections.css'), cfg = rd('config.js');
 const hubJs = ['app.js', 'calculators.js', 'profile.js', 'roster.js', 'roster-public.js', 'extension/popup.js', 'extension/hub.js'].map(rd).join('\n');
 
-// tab order: Profile, Connections, Password, Login email
+// tab order: Profile, Connections, Password, Login Email
 assert(/tabList\.splice\(1, 0, \['connections', 'Connections'\]\)/.test(profile), 'Connections is inserted at index 1');
-assert(/\['profile', 'Profile'\], \['password', 'Password'\], \['email', 'Login email'\]/.test(profile));
+assert(/\['profile', 'Profile'\], \['password', 'Password'\], \['email', 'Login Email'\]/.test(profile));
 // scripts load in order: connections.js before the Grok Bot row before profile.js; css linked
 const i = s => html.indexOf(s); assert(i('connections.js') > 0 && i('connections.js') < i('connections-grokbot.js') && i('connections-grokbot.js') < i('profile.js') && i('connections.css') > 0);
 assert(/open\(startTab\)/.test(profile) && /open=connections/.test(conn));
@@ -50,7 +50,7 @@ assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.tes
 assert(html.includes('connections.js?v=6'), 'index.html cache-busts connections.js');
 assert(/<script src="connections\.js\?v=6"><\/script>/.test(html), 'connections.js loads with the page');
 assert(/<script src="connections-grokbot\.js\?v=4"><\/script>/.test(html), 'Grok Bot connector loads with the page');
-assert(/<script src="profile\.js\?v=5"><\/script>/.test(html), 'profile.js loads with the page');
+assert(/<script src="profile\.js\?v=6"><\/script>/.test(html), 'profile.js loads with the page');
 console.log('connections static tests ok');
 const google = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'google-return.test.cjs')], { stdio: 'inherit' });
 if (google.status !== 0) process.exit(google.status || 1);

@@ -701,13 +701,16 @@ button, input { font: inherit; }
 .nav-tools { margin-left: auto; }
 .caret-label { background: none; border: 0; color: var(--white); cursor: pointer; font-size: 13.5px; letter-spacing: .02em; padding: 8px 0; }
 .drop.on .caret-label, .caret-label:hover { color: var(--gold-a); }
-.admin-pill {
+.admin-pill,
+.nav a.admin-pill,
+.nav a.admin-pill:hover {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 32px; padding: 0 14px; border-radius: 999px;
-  background-image: var(--gold); color: var(--black);
-  font-size: 13px; font-weight: 600; text-decoration: none;
+  background: none; background-image: var(--gold); color: var(--black);
+  font-size: 13px; font-weight: 600; text-decoration: none; letter-spacing: .02em;
 }
-.admin-pill:hover { filter: brightness(.97); }
+.admin-pill:hover,
+.nav a.admin-pill:hover { filter: brightness(.97); color: var(--black); }
 .admin-pill-bar { display: none; }
 .tab-bar { display: none; }
 .home-v2, .brand-page { padding: 28px 0 48px; background: var(--white); }
@@ -757,8 +760,16 @@ button, input { font: inherit; }
   text-decoration: none; color: var(--black);
 }
 .tech-tile:hover { box-shadow: 0 10px 24px rgba(0,0,7,.08); }
-.tech-logo { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; overflow: hidden; }
-.tech-logo img { max-width: 52px; max-height: 52px; width: auto; height: auto; object-fit: contain; }
+.tech-logo {
+  width: min(100%, 168px); height: 68px; padding: 4px;
+  display: grid; place-items: center; overflow: hidden;
+  min-width: 0; min-height: 0;
+}
+.tech-logo img {
+  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  min-width: 0; min-height: 0;
+  object-fit: contain; object-position: center;
+}
 .tech-name { font-size: 14px; font-weight: 600; text-align: center; }
 .hub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .hub-tile {
@@ -842,5 +853,9 @@ button, input { font: inherit; }
   .home-search input { font-size: 13px; }
 }
 @media (max-width: 520px) {
-  .tech-grid-v2, .hub-grid, .brand-logos, .brand-colors, .brand-videos, .admin-grid { grid-template-columns: 1fr; }
+  .hub-grid, .brand-logos, .brand-colors, .brand-videos, .admin-grid { grid-template-columns: 1fr; }
+  .tech-grid-v2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tech-tile { min-height: 112px; padding: 14px 8px; gap: 8px; overflow: hidden; }
+  .tech-logo { width: min(100%, 148px); height: 52px; }
+  .tech-name { font-size: 13px; }
 }

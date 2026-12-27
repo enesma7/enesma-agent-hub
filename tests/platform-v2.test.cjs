@@ -15,5 +15,12 @@ assert(app.includes('class="tab-bar"') && app.includes('Transactions') && app.in
 assert(!/Add to iPhone|Add to Android|add-iphone|add-android/.test(app), 'install pills removed from Home');
 assert(!/ADD_IOS|ADD_ANDROID/.test(cfg), 'iOS and Android install URLs removed from config');
 assert(/ADD_EXTENSION/.test(cfg));
-assert(html.includes('app.js?v=65') && html.includes('app.css?v=48'));
+assert(html.includes('app.js?v=66') && html.includes('app.css?v=49'));
+assert(app.includes("img: 'assets/tech/transaction-center.png'"));
+assert(app.includes("img: 'assets/tech/openhouse-logo.svg'"));
+assert(!/Marygold|17455/.test(app), 'Needs Attention addresses come from live data');
+assert(/function attentionHtml\(\) \{\s*if \(!attentionItems\.length\) return '';/.test(app), 'Needs Attention auto-hides when empty');
+assert(/\.nav a\.admin-pill/.test(css), 'desktop Admin pill overrides nav link styles');
+assert(/@media \(max-width: 520px\) \{[\s\S]*\.tech-grid-v2 \{ grid-template-columns: 1fr 1fr;/.test(css), 'Our Technology stays 2 columns on small phones');
+assert(/object-fit: contain/.test(css));
 console.log('platform v2 static tests ok');

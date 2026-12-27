@@ -500,11 +500,11 @@
   var attentionItems = [];
   function ourTechnology() {
     return [
-      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center.svg' },
+      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center.png' },
       { title: 'E Sign', href: CFG.ESIGN, img: 'assets/tech/esign-mark.png' },
       { title: 'E Books', href: CFG.EBOOKS || CFG.MYBOOKS, img: 'assets/tech/ebooks.svg' },
       { title: 'CRM', href: CFG.CRM, img: 'assets/tech/crm.svg' },
-      { title: 'Open House Dashboard', href: CFG.OPENHOUSE, img: 'assets/tech/openhouse.svg' }
+      { title: 'Open House Dashboard', href: CFG.OPENHOUSE, img: 'assets/tech/openhouse-logo.svg' }
     ];
   }
   function brokerageHub() {

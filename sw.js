@@ -1,7 +1,7 @@
 /* Static files only. Apps Script, Google APIs, and other origins are not touched,
    including when this page runs inside the Agent Hub mobile app. */
-var CACHE = "enesma-hub-v3";
-importScripts("precache-list.js?v=8");
+var CACHE = "enesma-hub-v4";
+importScripts("precache-list.js?v=9");
 
 var SHELL = [
   "/profile.css?v=3",
@@ -10,7 +10,7 @@ var SHELL = [
   "/roster.js?v=5",
   "/connections.js?v=6",
   "/connections-grokbot.js?v=4",
-  "/profile.js?v=5",
+  "/profile.js?v=6",
   "/badges.js?v=3"
 ];
 
