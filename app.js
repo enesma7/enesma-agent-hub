@@ -236,60 +236,68 @@
       return '<a href="#/agents/' + h(a.slug) + '">' + h(a.name) + '</a>';
     }).join('');
   }
+  function isBrokerAdmin() {
+    var u = S.user || {};
+    if (window.HubRoster && HubRoster.isAdmin && HubRoster.isAdmin(u)) return true;
+    if (u.owner === true) return true;
+    var role = String(u.role || '').toLowerCase();
+    if (role === 'admin' || role === 'broker') return true;
+    var roles = u.roles || [];
+    if (roles.indexOf('admin') >= 0 || roles.indexOf('broker') >= 0) return true;
+    var title = String(u.title || '');
+    return /broker/i.test(title);
+  }
+  function resourcesOn(p) {
+    return p === '/branding-media' || p.indexOf('/branding-media') === 0 ||
+      p === '/listings' || p === '/office-hubs' || p === '/training' ||
+      p.indexOf('/calculators') === 0 || p === '/refer' || p === '/preferred-partners' ||
+      p === '/marketing-templates' || p.indexOf('/marketing-templates') === 0;
+  }
   function headerHtml() {
     var p = path();
     function on(prefix) { return p === prefix || (prefix !== '/' && p.indexOf(prefix) === 0) ? ' on' : ''; }
+    var resOn = resourcesOn(p) ? ' on' : '';
     return '<header class="top" id="top">' +
       '<a class="brand" href="#/"><img src="assets/logo-white.png" alt="ENESMA Realty"><span class="hub-label">AGENT HUB</span></a>' +
+      (isBrokerAdmin() ? '<a class="admin-pill admin-pill-bar" href="#/admin">Admin</a>' : '') +
       '<button class="menu-btn icon-btn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>' +
       '<nav class="nav" id="nav">' +
-        '<a href="#/" class="' + on('/') + (p !== '/' ? '' : ' on') + '">Home</a>' +
-        '<div class="drop' + (on('/compliance') ? ' on' : '') + '">' +
-          '<a class="link' + on('/compliance') + '" href="#/compliance">Compliance</a>' +
-          '<button class="caret-btn" type="button" aria-label="Compliance Menu" aria-expanded="false"><i class="caret"></i></button>' +
-          '<div class="drop-menu">' +
-            '<a href="#/compliance">Compliance</a>' +
-            '<a href="#/compliance/transaction-checklists">Transaction Checklists</a>' +
-            '<a href="#/compliance/c-a-r-legal-hotline">C.A.R. Legal Hotline</a>' +
-            '<a href="#/compliance/office-documents">Office Documents</a>' +
-            '<a href="#/compliance/office-policies">Office Policies</a>' +
+        '<div class="nav-center">' +
+          '<a href="#/" class="' + (p === '/' ? ' on' : '') + '">Home</a>' +
+          '<div class="drop' + resOn + '">' +
+            '<button class="link caret-label' + resOn + '" type="button" id="resourcesBtn" aria-expanded="false">Resources</button>' +
+            '<button class="caret-btn" type="button" aria-label="Resources Menu" aria-expanded="false"><i class="caret"></i></button>' +
+            '<div class="drop-menu" id="resourcesMenu">' +
+              '<a href="#/branding-media">Branding &amp; Media</a>' +
+              '<a href="#/listings">Office Listings</a>' +
+              '<a href="#/office-hubs">Office Hubs</a>' +
+              '<a href="#/training">Training Library</a>' +
+              '<a href="#/calculators">Calculators</a>' +
+              '<a href="#/refer">Refer an Agent</a>' +
+              '<a href="#/preferred-partners">Preferred Partners</a>' +
+              '<a href="' + h(CFG.SHOP || 'https://shop.enesmarealty.com') + '" target="_blank" rel="noopener">Shop</a>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
-        '<div class="drop' + (on('/marketing-templates') ? ' on' : '') + '">' +
-          '<a class="link' + on('/marketing-templates') + '" href="#/marketing-templates">Marketing</a>' +
-          '<button class="caret-btn" type="button" aria-label="Marketing Menu" aria-expanded="false"><i class="caret"></i></button>' +
-          '<div class="drop-menu"><a href="#/marketing-templates">Templates</a><a href="#/marketing-templates/holidays">Holidays</a></div>' +
-        '</div>' +
-        '<a href="#/technology" class="' + on('/technology') + '">Technology</a>' +
-        '<a href="#/listings" class="' + on('/listings') + '">Listings</a>' +
-        '<a href="#/training" class="' + on('/training') + '">Training</a>' +
-        '<div class="drop' + (on('/calculators') ? ' on' : '') + '">' +
-          '<a class="link' + on('/calculators') + '" href="#/calculators">Calculators</a>' +
-          '<button class="caret-btn" type="button" aria-label="Calculators Menu" aria-expanded="false"><i class="caret"></i></button>' +
-          '<div class="drop-menu">' +
-            '<a href="#/calculators">All Calculators</a>' +
-            '<a href="#/calculators/flip-calculator">Flip Calculator</a>' +
-            '<a href="#/calculators/net-sheet">Net Sheet</a>' +
-            '<a href="#/calculators/mortgage-calculator">Mortgage Calculator</a>' +
-            '<a href="#/calculators/cap-rate-calculator">Cap Rate Calculator</a>' +
-          '</div>' +
-        '</div>' +
-        '<a href="#/refer" class="' + on('/refer') + '">Refer</a>' +
-        '<div class="drop' + (on('/agents') ? ' on' : '') + '">' +
-          '<a class="link' + on('/agents') + '" href="#/agents">Agents</a>' +
-          '<button class="caret-btn" type="button" aria-label="Agents Menu" aria-expanded="false"><i class="caret"></i></button>' +
-          '<div class="drop-menu">' + agentMenu() + '</div>' +
+          '<a href="#/agents" class="' + on('/agents') + '">Agents</a>' +
         '</div>' +
         '<div class="nav-tools">' +
-          '<button class="icon-btn" id="searchBtn" aria-label="Search">' +
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EAD59E"/><stop offset="1" stop-color="#D5BE87"/></linearGradient></defs><g fill="none" stroke="url(#sgr)" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></g></svg>' +
-          '</button>' +
-          '<span class="user-chip">' + h(userName()) + '</span>' +
-          '<button class="signout" id="myProfile" type="button">My Profile</button>' +
           '<button class="signout" id="myConnections" type="button">Connections</button>' +
-          '<button class="signout" id="signOut" type="button">Sign out</button>' +
+          '<button class="signout" id="myProfile" type="button">Profile</button>' +
+          '<span class="user-chip">' + h(userName()) + '</span>' +
+          (isBrokerAdmin() ? '<a class="admin-pill" id="adminBtn" href="#/admin">Admin</a>' : '') +
+          '<button class="signout" id="signOut" type="button">Sign Out</button>' +
         '</div>' +
       '</nav></header>';
+  }
+  function tabBarHtml() {
+    var p = path();
+    function on(prefix) { return p === prefix || (prefix !== '/' && p.indexOf(prefix) === 0) ? ' on' : ''; }
+    return '<nav class="tab-bar" id="tabBar" aria-label="App">' +
+      '<a href="#/" class="' + (p === '/' ? 'on' : '') + '"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5V20H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>Home</a>' +
+      '<a href="' + h(CFG.TC) + '" target="_blank" rel="noopener"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>Transactions</a>' +
+      '<a href="' + h(CFG.ESIGN) + '" target="_blank" rel="noopener"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20l4.5-1.2L19 8.3 15.7 5 5.2 15.5 4 20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>E Sign</a>' +
+      '<button type="button" id="tabProfile"><span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 19c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>Profile</button>' +
+    '</nav>';
   }
   function tileImgSrc(url) {
     var s = String(url || '');
@@ -400,8 +408,8 @@
       '<p class="tag">UNDERPROMISE &amp; OVERDELIVER</p>' +
       '<div class="eho"><img src="assets/eho-white.png" alt="">DRE# 02452262</div></div>' +
       '<div><h4>Hub</h4><ul>' +
-        '<li><a href="#/">Resources</a></li><li><a href="#/training">Training</a></li>' +
-        '<li><a href="#/listings">Office Listings</a></li><li><a href="#/technology">Technology</a></li>' +
+        '<li><a href="#/branding-media">Branding &amp; Media</a></li><li><a href="#/training">Training Library</a></li>' +
+        '<li><a href="#/listings">Office Listings</a></li><li><a href="#/calculators">Calculators</a></li>' +
       '</ul></div>' +
       '<div><h4>Support</h4><ul>' +
         '<li><a href="#/agents/enrique-esparza">Contact the Broker</a></li>' +
@@ -416,27 +424,30 @@
   }
   function searchIndex() {
     var items = [
-      { t: 'Home', s: 'Agent resources and upcoming events', h: '#/' },
-      { t: 'Compliance', s: 'Contracts, disclosures & addenda', h: '#/compliance' },
-      { t: 'Transaction Checklists', s: 'Required documents for every file type', h: '#/compliance/transaction-checklists' },
+      { t: 'Home', s: 'Agent Hub', h: '#/' },
+      { t: 'Transaction Center', s: 'Our Technology', h: CFG.TC },
+      { t: 'E Sign', s: 'Our Technology', h: CFG.ESIGN },
+      { t: 'E Books', s: 'Our Technology', h: CFG.EBOOKS || CFG.MYBOOKS },
+      { t: 'CRM', s: 'Our Technology', h: CFG.CRM },
+      { t: 'Open House Dashboard', s: 'Our Technology', h: CFG.OPENHOUSE },
+      { t: 'Branding & Media', s: 'Logos, Colors, And Videos', h: '#/branding-media' },
+      { t: 'Compliance', s: 'Contracts, Disclosures & Addenda', h: '#/compliance' },
+      { t: 'Transaction Checklists', s: 'Required Documents For Every File Type', h: '#/compliance/transaction-checklists' },
       { t: 'C.A.R. Legal Hotline', s: 'Member Legal Services (213) 739-8282', h: '#/compliance/c-a-r-legal-hotline' },
-      { t: 'Office Documents', s: 'CDA, invoice and brokerage forms', h: '#/compliance/office-documents' },
-      { t: 'Office Policies', s: 'Policies & procedures manual', h: '#/compliance/office-policies' },
-      { t: 'Marketing Templates', s: 'Logos, colors and Canva templates', h: '#/marketing-templates' },
-      { t: 'Holidays', s: 'Tap to play. Press and hold to save to your phone.', h: '#/marketing-templates/holidays' },
-      { t: 'Technology', s: 'CRM, MLS and tools', h: '#/technology' },
-      { t: 'Office Listings', s: 'Current ENESMA listings', h: '#/listings' },
-      { t: 'Office Hubs', s: 'Reserve a desk or the conference room', h: '#/office-hubs' },
-      { t: 'Shop', s: 'Agent gear, apparel and signs', h: 'https://shop.enesmarealty.com' },
-      { t: 'Training Library', s: 'Recorded sessions and coaching', h: '#/training' },
-      { t: 'Calculators', s: 'Flip, net sheet, mortgage and cap rate', h: '#/calculators' },
-      { t: 'Flip Calculator', s: 'Fix-and-flip profit estimate', h: '#/calculators/flip-calculator' },
-      { t: 'Net Sheet', s: 'Seller net proceeds estimate', h: '#/calculators/net-sheet' },
-      { t: 'Mortgage Calculator', s: 'Monthly payment estimate', h: '#/calculators/mortgage-calculator' },
-      { t: 'Cap Rate Calculator', s: 'NOI and capitalization rate', h: '#/calculators/cap-rate-calculator' },
-      { t: 'Refer an Agent', s: 'Referral addendum and incentives', h: '#/refer' },
-      { t: 'Agents', s: 'ENESMA Realty agents', h: '#/agents' },
-      { t: 'Preferred Partners', s: 'Escrow, lenders, inspectors and more', h: '#/preferred-partners' }
+      { t: 'Office Documents', s: 'CDA, Invoice And Brokerage Forms', h: '#/compliance/office-documents' },
+      { t: 'Office Policies', s: 'Policies & Procedures Manual', h: '#/compliance/office-policies' },
+      { t: 'Office Listings', s: 'Current ENESMA Listings', h: '#/listings' },
+      { t: 'Office Hubs', s: 'Reserve A Desk Or The Conference Room', h: '#/office-hubs' },
+      { t: 'Shop', s: 'Agent Gear, Apparel And Signs', h: CFG.SHOP || 'https://shop.enesmarealty.com' },
+      { t: 'Training Library', s: 'Recorded Sessions And Coaching', h: '#/training' },
+      { t: 'Calculators', s: 'Flip, Net Sheet, Mortgage And Cap Rate', h: '#/calculators' },
+      { t: 'Flip Calculator', s: 'Fix-And-Flip Profit Estimate', h: '#/calculators/flip-calculator' },
+      { t: 'Net Sheet', s: 'Seller Net Proceeds Estimate', h: '#/calculators/net-sheet' },
+      { t: 'Mortgage Calculator', s: 'Monthly Payment Estimate', h: '#/calculators/mortgage-calculator' },
+      { t: 'Cap Rate Calculator', s: 'NOI And Capitalization Rate', h: '#/calculators/cap-rate-calculator' },
+      { t: 'Refer an Agent', s: 'Referral Addendum And Incentives', h: '#/refer' },
+      { t: 'Agents', s: 'ENESMA Realty Agents', h: '#/agents' },
+      { t: 'Preferred Partners', s: 'Escrow, Lenders, Inspectors And More', h: '#/preferred-partners' }
     ];
     ((window.HubRoster && HubRoster.agents()) || []).forEach(function (a) {
       items.push({ t: a.name, s: a.title + (a.dre ? ' · DRE# ' + a.dre : ''), h: '#/agents/' + a.slug });
@@ -448,7 +459,7 @@
   }
   function searchOverlay() {
     if (!searchOpen) return '';
-    return '<div class="search-scrim" id="searchScrim"><div class="search-box"><input id="searchIn" type="search" placeholder="Search the Hub" autofocus><div id="searchHits"></div></div></div>';
+    return '<div class="search-scrim" id="searchScrim"><div class="search-box"><input id="searchIn" type="search" placeholder="Search tools, forms, calculators, or agents..." autofocus><div id="searchHits"></div></div></div>';
   }
 
   var HERO_CACHE = '2';
@@ -479,22 +490,73 @@
   function eventsInner() {
     if (!privHave) return '';
     var ev = upcomingEvents();
-    if (!ev.length) return '<p class="note" style="text-align:center">No upcoming free C.A.R. or CVAR events in the next 30 days.</p>';
+    if (!ev.length) return '';
     return '<div class="grid-2">' + ev.map(function (e) {
       return '<a class="event" href="' + h(e.href) + '" target="_blank" rel="noopener" style="' + bgStyle(e.img) + '">' +
         '<div class="cap"><div class="date">' + h(e.mon) + '<b>' + h(e.day) + '</b></div>' +
         '<div class="dash"></div><h3>' + h(e.title) + '</h3><p>' + h(e.meta) + '</p></div></a>';
     }).join('') + '</div>';
   }
+  var attentionItems = [];
+  function ourTechnology() {
+    return [
+      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center.svg' },
+      { title: 'E Sign', href: CFG.ESIGN, img: 'assets/tech/esign-mark.png' },
+      { title: 'E Books', href: CFG.EBOOKS || CFG.MYBOOKS, img: 'assets/tech/ebooks.svg' },
+      { title: 'CRM', href: CFG.CRM, img: 'assets/tech/crm.svg' },
+      { title: 'Open House Dashboard', href: CFG.OPENHOUSE, img: 'assets/tech/openhouse.svg' }
+    ];
+  }
+  function brokerageHub() {
+    return [
+      { title: 'Branding & Media', href: '#/branding-media', img: 'assets/sites/home-02.jpg' },
+      { title: 'Office Listings', href: '#/listings', img: 'assets/tiles/listings.jpg' },
+      { title: 'Office Hubs', href: '#/office-hubs', img: 'assets/tiles/officehubs.jpg' },
+      { title: 'Training Library', href: '#/training', img: 'assets/tiles/training.jpg' },
+      { title: 'Calculators', href: '#/calculators', img: 'assets/sites/home-07.jpg' },
+      { title: 'Agents', href: '#/agents', img: 'assets/sites/home-05.jpg' },
+      { title: 'Refer an Agent', href: '#/refer', img: 'assets/tiles/broker.jpg' },
+      { title: 'Preferred Partners', href: '#/preferred-partners', img: 'assets/sites/partners-01.jpg' },
+      { title: 'Shop', href: CFG.SHOP || 'https://shop.enesmarealty.com', img: 'assets/sites/home-shop.jpg', ext: true }
+    ];
+  }
+  function techCard(t) {
+    return '<a class="tech-tile" href="' + h(t.href) + '" target="_blank" rel="noopener">' +
+      '<span class="tech-logo"><img src="' + h(t.img) + '" alt=""></span>' +
+      '<span class="tech-name">' + h(t.title) + '</span></a>';
+  }
+  function hubTile(t) {
+    var ext = t.ext || /^https?:/i.test(t.href);
+    return '<a class="hub-tile" href="' + h(t.href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + ' style="' + bgStyle(t.img) + '">' +
+      '<span class="hub-tile-name">' + h(t.title) + '</span></a>';
+  }
+  function attentionHtml() {
+    if (!attentionItems.length) return '';
+    return '<section class="attention" id="needsAttention"><h2>Needs Attention</h2><div class="attention-list">' +
+      attentionItems.map(function (it) {
+        return '<div class="attention-row">' +
+          '<span class="attention-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5V20H4z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>' +
+          '<span class="attention-title">' + h(it.title) + '</span>' +
+          '<span class="attention-badge">' + h(it.badge) + '</span>' +
+          '<a class="attention-review" href="' + h(it.href) + '" target="_blank" rel="noopener">Review</a>' +
+        '</div>';
+      }).join('') + '</div></section>';
+  }
+  function homeSearchHtml() {
+    return '<div class="home-search"><label class="sr-only" for="homeSearch">Search</label>' +
+      '<span class="home-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>' +
+      '<input id="homeSearch" type="search" placeholder="Search tools, forms, calculators, or agents..." autocomplete="off">' +
+      '<div class="home-search-hits" id="homeSearchHits" hidden></div></div>';
+  }
   function pageHome() {
-    return '<section class="hero">' + heroVideos() + '<img class="lockup" src="assets/hero-lockup.png" alt="ENESMA Realty Agent Hub. Underpromise &amp; Overdeliver."></section>' +
-      '<section class="section"><div class="wrap">' + sectionHead('Agent Resources', 'Forms, tools, and support to help you close with confidence.') + shotGrid(C.site && C.site.home) + '</div></section>' +
-      '<section class="section" style="padding-top:0"><div class="wrap">' + sectionHead('Upcoming Events', '') +
-      '<div id="hubEvents">' + eventsInner() + '</div></div></section>' +
-      '<div class="pills" aria-label="Add the Hub">' +
-      '<a class="pill" href="' + h(CFG.ADD_IOS) + '" target="_blank" rel="noopener"><img src="assets/add-iphone.png" width="1169" height="229" alt="Add to iPhone"></a>' +
-      '<a class="pill" href="' + h(CFG.ADD_ANDROID) + '" target="_blank" rel="noopener"><img src="assets/add-android.png" width="1169" height="229" alt="Add to Android"></a>' +
-      '<a class="pill" href="' + h(CFG.ADD_EXTENSION) + '" target="_blank" rel="noopener"><img src="assets/add-extension.png" width="1169" height="229" alt="Add Extension"></a></div>';
+    var events = eventsInner();
+    return '<div class="home-v2"><div class="wrap">' +
+      homeSearchHtml() +
+      '<div id="attentionMount">' + attentionHtml() + '</div>' +
+      '<section class="home-block"><h2>Our Technology</h2><div class="tech-grid-v2">' + ourTechnology().map(techCard).join('') + '</div></section>' +
+      '<section class="home-block"><h2>Brokerage Hub</h2><div class="hub-grid">' + brokerageHub().map(hubTile).join('') + '</div></section>' +
+      (events ? '<section class="home-block"><h2>Upcoming Events</h2><div id="hubEvents">' + events + '</div></section>' : '<div id="hubEvents" hidden></div>') +
+      '</div></div>';
   }
   function pageCompliance() {
     return pageHero('COMPLIANCE', 'assets/banners/compliance.jpg') +
@@ -624,6 +686,76 @@
   function privateGrid(items) {
     if (items && items.length) return '<section class="section"><div class="wrap">' + shotGrid(items) + '</div></section>';
     return whenPrivate(privateMissing());
+  }
+  function copyBtn(value) {
+    return '<button type="button" class="copy-hex" data-copy="' + h(value) + '" aria-label="Copy ' + h(value) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 16V5h11" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>';
+  }
+  function pageBrandingMedia() {
+    var logos = [
+      { name: 'Black', src: 'assets/logo-black.png', svg: '', tone: 'light', file: 'ENESMA-Logo-Black.png' },
+      { name: 'White', src: 'assets/logo-white.png', svg: '', tone: 'dark', file: 'ENESMA-Logo-White.png' },
+      { name: 'Aztec Gold', src: 'assets/logo-gold.png', svg: 'assets/logo-gold.svg', tone: 'dark', file: 'ENESMA-Logo-Gold.png' }
+    ].map(function (l) {
+      return '<figure class="brand-logo ' + l.tone + '">' +
+        '<img src="' + h(l.src) + '" alt="' + h(l.name) + '">' +
+        '<a class="brand-dl" href="' + h(l.src) + '" download="' + h(l.file) + '">Download PNG</a>' +
+        (l.svg ? '<a class="brand-dl ghost" href="' + h(l.svg) + '" download="ENESMA-Logo-Gold.svg">Download SVG</a>' : '') +
+        '</figure>';
+    }).join('');
+    var colors = [
+      { name: 'Rocket Black', hex: '#000007', bg: '#000007' },
+      { name: 'Universal White', hex: '#FBFBFB', bg: '#FBFBFB', border: true },
+      { name: 'Aztec Gold', hex: '#EAD59E–#D5BE87', bg: 'linear-gradient(135deg, #EAD59E 0%, #D5BE87 100%)', copy: '#EAD59E' },
+      { name: 'Illyrian Red', hex: '#EF0207–#9A0007', bg: 'linear-gradient(135deg, #EF0207 0%, #9A0007 100%)', copy: '#EF0207' }
+    ].map(function (c) {
+      return '<figure class="brand-swatch' + (c.border ? ' lined' : '') + '">' +
+        '<div class="brand-chip" style="background:' + c.bg + '"></div>' +
+        '<figcaption><code>' + h(c.hex) + '</code><b>' + h(c.name) + '</b>' + copyBtn(c.copy || c.hex) + '</figcaption></figure>';
+    }).join('');
+    var videos = [
+      { title: 'ENESMA Brokerage Reel', src: 'assets/hero/hero-01-santa-monica.mp4', poster: 'assets/branding/reel-santa-monica.jpg', file: 'ENESMA-Brokerage-Reel.mp4' },
+      { title: 'Agent Recruitment', src: 'assets/hero/hero-02-hollywood.mp4', poster: 'assets/branding/reel-hollywood.jpg', file: 'ENESMA-Agent-Recruitment.mp4' },
+      { title: 'Luxury Listing Promo', src: 'assets/hero/hero-09-beverly-hills.mp4', poster: 'assets/branding/reel-beverly-hills.jpg', file: 'ENESMA-Luxury-Listing-Promo.mp4' }
+    ].map(function (v) {
+      return '<figure class="brand-video">' +
+        '<video playsinline muted loop preload="metadata" poster="' + h(v.poster) + '" src="' + h(v.src) + '"></video>' +
+        '<button type="button" class="brand-play" aria-label="Play ' + h(v.title) + '"></button>' +
+        '<figcaption>' + h(v.title) + '</figcaption>' +
+        '<a class="brand-dl red" href="' + h(v.src) + '" download="' + h(v.file) + '">Download</a></figure>';
+    }).join('');
+    var holidays = (C.holidays || []).map(function (x) {
+      var src = x.video || '';
+      var poster = x.poster || x.img || '';
+      var title = x.title || 'Holiday';
+      var file = (src.split('/').pop() || 'holiday.mp4');
+      return '<figure class="holiday-tile" data-title="' + h(title) + '" data-state="paused">' +
+        '<div class="holiday-stage">' +
+        '<img class="holiday-poster" src="' + h(poster) + '" alt="" width="1080" height="1920" draggable="false">' +
+        '<video playsinline webkit-playsinline muted loop preload="metadata" disablepictureinpicture disableremoteplayback width="1080" height="1920" poster="' + h(poster) + '" src="' + h(src) + '"></video>' +
+        '<button type="button" class="holiday-play" aria-label="Play ' + h(title) + '" aria-pressed="false"></button>' +
+        '</div>' +
+        '<figcaption>' + h(title) + '</figcaption>' +
+        '<a class="holiday-dl" href="' + h(src) + '" download="' + h(file) + '" aria-label="Download ' + h(title) + ' MP4">Download</a>' +
+        '</figure>';
+    }).join('');
+    return '<div class="brand-page"><div class="wrap">' +
+      '<h1>Branding &amp; Media</h1>' +
+      '<section class="home-block"><h2>Official Logos</h2><div class="brand-logos">' + logos + '</div></section>' +
+      '<section class="home-block"><h2>Brand Colors</h2><div class="brand-colors">' + colors + '</div></section>' +
+      '<section class="home-block"><h2>Social Media Videos</h2><div class="brand-videos">' + videos + '</div>' +
+      (holidays ? '<div class="holidays brand-holidays">' + holidays + '</div>' : '') +
+      '</section></div></div>';
+  }
+  function pageAdmin() {
+    if (!isBrokerAdmin()) return page404();
+    return '<div class="brand-page"><div class="wrap"><h1>Admin</h1>' +
+      '<div class="admin-grid">' +
+        '<a class="tech-tile" href="#/agents"><span class="tech-name">Agents</span></a>' +
+        '<a class="tech-tile" href="#/compliance"><span class="tech-name">Compliance</span></a>' +
+        '<a class="tech-tile" href="#/compliance/office-policies"><span class="tech-name">Office Policies</span></a>' +
+        '<a class="tech-tile" href="#/listings"><span class="tech-name">Office Listings</span></a>' +
+      '</div></div></div>';
   }
   function pageMarketing() {
     var colors = (C.colors || []).map(function (c) {
@@ -1292,6 +1424,8 @@
 
   function pageFor(p) {
     if (p === '/') return pageHome();
+    if (p === '/branding-media') return pageBrandingMedia();
+    if (p === '/admin') return pageAdmin();
     if (p === '/compliance') return pageCompliance();
     if (p === '/compliance/transaction-checklists' || p === '/compliance/checklists') return pageChecklists();
     if (p === '/compliance/c-a-r-legal-hotline' || p === '/compliance/legal-hotline') return pageLegal();
@@ -1299,8 +1433,7 @@
     if (p === '/compliance/office-policies') return pagePolicies();
     if (p === '/w9') return pageW9();
     if (p.indexOf('/file/') === 0) return pageFile();
-    if (p === '/marketing-templates') return pageMarketing();
-    if (p === '/marketing-templates/holidays') return pageHolidays();
+    if (p === '/marketing-templates' || p === '/marketing-templates/holidays') return pageBrandingMedia();
     if (p === '/technology') return pageTech();
     if (p === '/listings') return pageListings();
     if (p === '/office-hubs') return pageOfficeHubs();
@@ -1317,14 +1450,16 @@
   function titles() {
     var map = {
       '/': 'AGENT HUB',
+      '/branding-media': 'Branding & Media',
+      '/admin': 'Admin',
       '/compliance': 'COMPLIANCE',
       '/compliance/transaction-checklists': 'Transaction Checklists',
       '/compliance/c-a-r-legal-hotline': 'C.A.R. Legal Hotline',
       '/compliance/office-documents': 'Office Documents',
       '/compliance/office-policies': 'Office Policies',
       '/w9': 'W-9 (ENESMA Realty)',
-      '/marketing-templates': 'MARKETING',
-      '/marketing-templates/holidays': 'HOLIDAYS',
+      '/marketing-templates': 'Branding & Media',
+      '/marketing-templates/holidays': 'Branding & Media',
       '/technology': 'TECHNOLOGY',
       '/listings': 'OFFICE LISTINGS',
       '/office-hubs': 'OFFICE HUBS',
@@ -1353,6 +1488,7 @@
   }
   function renderLogin(msg) {
     view = 'login';
+    document.body.classList.remove('is-signed-in');
     document.title = 'Sign in · AGENT HUB';
     $app.innerHTML = loginShell(
       '<h1 class="solo">Sign in</h1>' +
@@ -1596,9 +1732,26 @@
     bindRoster();
     bindHubRetry();
     qsa('.drop').forEach(function (drop) {
-      if (!qs('a.link[href="#/agents"]', drop)) return;
-      drop.addEventListener('pointerenter', function () { kickRoster(); });
+      if (qs('#resourcesBtn', drop) || qs('a[href="#/agents"]', drop)) {
+        drop.addEventListener('pointerenter', function () { if (qs('a[href="#/agents"]', drop)) kickRoster(); });
+      }
     });
+    if (qs('#resourcesBtn')) qs('#resourcesBtn').onclick = function (e) {
+      e.preventDefault();
+      var drop = qs('#resourcesBtn').parentNode;
+      var willOpen = !drop.classList.contains('open');
+      qsa('.drop.open').forEach(function (node) {
+        node.classList.remove('open');
+        var caret = qs('.caret-btn', node);
+        if (caret) caret.setAttribute('aria-expanded', 'false');
+      });
+      if (willOpen) {
+        drop.classList.add('open');
+        qs('#resourcesBtn').setAttribute('aria-expanded', 'true');
+        var caret = qs('.caret-btn', drop);
+        if (caret) caret.setAttribute('aria-expanded', 'true');
+      }
+    };
     var nav = qs('#nav');
     if (nav) nav.addEventListener('click', function (e) {
       var a = e.target && e.target.closest && e.target.closest('a');
@@ -1641,6 +1794,10 @@
     if (qs('#myConnections')) qs('#myConnections').onclick = function (e) {
       e.preventDefault();
       openOwnProfile('connections');
+    };
+    if (qs('#tabProfile')) qs('#tabProfile').onclick = function (e) {
+      e.preventDefault();
+      openOwnProfile();
     };
     if (qs('#searchBtn')) qs('#searchBtn').onclick = function () { searchOpen = true; renderApp(); };
     if (qs('#searchScrim')) {
@@ -2039,11 +2196,15 @@
     clearHolidayBindings();
     view = 'app';
     document.title = titles() + ' · ENESMA Realty';
-    $app.innerHTML = headerHtml() + pageFor(path()) + footerHtml() + searchOverlay();
+    document.body.classList.add('is-signed-in');
+    $app.innerHTML = headerHtml() + pageFor(path()) + footerHtml() + tabBarHtml() + searchOverlay();
     bindChrome();
     maybePlayIntro();
     bindHeroVideos();
     bindHolidayTiles();
+    bindHomeSearch();
+    bindBrandPage();
+    loadAttention();
     bindW9();
     bindFile();
     var stage = qs('[data-calc]');
@@ -2183,20 +2344,7 @@
     if (ev && !ev.getAttribute('data-sig')) ev.setAttribute('data-sig', htmlSig(eventsInner()));
   }
   function fillHomeShots() {
-    var grid = qs('#hubShots');
-    if (!grid || path() !== '/') return;
-    if (!privHave && privFailed) {
-      grid.innerHTML = loadErrorHtml();
-      grid.removeAttribute('data-sig');
-      bindHubRetry();
-      return;
-    }
-    var html = ((C.site && C.site.home) || []).map(function (t, i) { return shotLink(t, i); }).join('');
-    var sig = htmlSig(html);
-    if (grid.getAttribute('data-sig') !== sig) {
-      grid.innerHTML = html;
-      grid.setAttribute('data-sig', sig);
-    }
+    if (path() !== '/') return;
     var ev = qs('#hubEvents');
     if (ev) {
       var evHtml = eventsInner();
@@ -2205,26 +2353,125 @@
         ev.innerHTML = evHtml;
         ev.setAttribute('data-sig', evSig);
       }
+      if (evHtml) {
+        ev.hidden = false;
+        if (ev.parentNode && ev.parentNode.classList && !ev.parentNode.classList.contains('home-block')) {
+          ev.outerHTML = '<section class="home-block"><h2>Upcoming Events</h2><div id="hubEvents" data-sig="' + evSig + '">' + evHtml + '</div></section>';
+        }
+      }
     }
+    var mount = qs('#attentionMount');
+    if (mount) mount.innerHTML = attentionHtml();
     markTiles();
   }
   function paintUser() {
     var chip = qs('.user-chip');
-    if (!chip) return;
-    var name = userName();
-    if (chip.textContent !== name) chip.textContent = name;
+    if (chip) {
+      var name = userName();
+      if (chip.textContent !== name) chip.textContent = name;
+    }
+    var tools = qs('.nav-tools');
+    if (tools && isBrokerAdmin() && !qs('#adminBtn')) {
+      var pill = document.createElement('a');
+      pill.className = 'admin-pill';
+      pill.id = 'adminBtn';
+      pill.href = '#/admin';
+      pill.textContent = 'Admin';
+      var out = qs('#signOut');
+      if (out) tools.insertBefore(pill, out);
+      else tools.appendChild(pill);
+    }
+    var top = qs('#top');
+    if (top && isBrokerAdmin() && !qs('.admin-pill-bar')) {
+      var bar = document.createElement('a');
+      bar.className = 'admin-pill admin-pill-bar';
+      bar.href = '#/admin';
+      bar.textContent = 'Admin';
+      var menu = qs('#menuBtn');
+      if (menu) top.insertBefore(bar, menu);
+      else top.appendChild(bar);
+    }
   }
   function paintAfterPrivate() {
     if (!S.token || view !== 'app') return;
-    if (path() === '/' && qs('.hero-videos')) {
+    if (path() === '/' && qs('.home-v2')) {
       fillHomeShots();
       paintUser();
+      return;
+    }
+    if (path() === '/branding-media') {
+      paintUser();
+      if (!searchOpen) renderApp();
       return;
     }
     if (searchOpen) return;
     renderApp();
   }
   function showLoadError() { fillHomeShots(); }
+  function bindHomeSearch() {
+    var input = qs('#homeSearch'), hits = qs('#homeSearchHits');
+    if (!input || !hits) return;
+    function run() {
+      var q = (input.value || '').trim().toLowerCase();
+      if (!q) { hits.hidden = true; hits.innerHTML = ''; return; }
+      var found = searchIndex().filter(function (x) {
+        return (x.t + ' ' + (x.s || '')).toLowerCase().indexOf(q) >= 0;
+      }).slice(0, 12);
+      hits.hidden = false;
+      hits.innerHTML = found.map(function (x) {
+        var ext = /^https?:|^mailto:/i.test(x.h);
+        return '<a href="' + h(x.h) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + h(x.t) + '</a>';
+      }).join('');
+    }
+    input.oninput = run;
+    input.onfocus = run;
+  }
+  function bindBrandPage() {
+    qsa('.copy-hex').forEach(function (btn) {
+      btn.onclick = function () {
+        var value = btn.getAttribute('data-copy') || '';
+        var done = function () { btn.classList.add('copied'); setTimeout(function () { btn.classList.remove('copied'); }, 1200); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(done, done);
+        else done();
+      };
+    });
+    qsa('.brand-video').forEach(function (fig) {
+      var video = qs('video', fig), play = qs('.brand-play', fig);
+      if (!video || !play) return;
+      play.onclick = function () {
+        if (video.paused) { video.play(); fig.classList.add('playing'); }
+        else { video.pause(); fig.classList.remove('playing'); }
+      };
+    });
+  }
+  function loadAttention() {
+    if (!S.token || path() !== '/') return;
+    var next = [];
+    var dash = Auth.api('dashboard', { scope: 'personal' }).then(function (d) {
+      ((d && d.transactions) || []).forEach(function (t) {
+        if (t.cdaPending || t.pendingCda || (t.pills && String(t.pills).indexOf('CDA') >= 0)) {
+          next.push({ title: t.address || t.title || t.name || 'Transaction', badge: 'CDA Pending', href: CFG.TC + '#/t/' + encodeURIComponent(t.id) });
+        }
+      });
+      if (d && d.pendingReview) next.push({ title: 'Checklist Review', badge: 'Review', href: CFG.TC + '#/review' });
+    }).catch(function () {});
+    var cda = Auth.api('ebCdaPending').then(function (p) {
+      ((p && p.pending) || []).forEach(function (r) {
+        next.push({ title: r.title || r.address || 'Transaction', badge: 'CDA Pending', href: CFG.TC });
+      });
+    }).catch(function () {});
+    Promise.all([dash, cda]).then(function () {
+      var seen = {};
+      attentionItems = next.filter(function (it) {
+        var k = it.title + it.badge;
+        if (seen[k]) return false;
+        seen[k] = true;
+        return true;
+      }).slice(0, 4);
+      var mount = qs('#attentionMount');
+      if (mount) mount.innerHTML = attentionHtml();
+    });
+  }
   function fetchPrivateOnce() {
     return Auth.api('hubPrivate').then(function (d) {
       if (!d || !d.content || typeof d.content !== 'object') throw new Error('empty');
@@ -2246,7 +2493,7 @@
       if (!S.token || privHave) return;
       privFailed = true;
       if (view !== 'app') return;
-      if (path() === '/' && qs('.hero-videos')) showLoadError();
+      if (path() === '/' && qs('.home-v2')) showLoadError();
       else if (!searchOpen) renderApp();
     });
     return privFlight;
@@ -2290,7 +2537,13 @@
 
   function onRoute() {
     if (!S.token) {
+      document.body.classList.remove('is-signed-in');
       if (view !== 'login' && view !== 'otp' && view !== 'forgot') renderLogin();
+      return;
+    }
+    var p = path();
+    if (p === '/marketing-templates' || p === '/marketing-templates/holidays') {
+      location.hash = '#/branding-media';
       return;
     }
     renderApp();
@@ -2308,6 +2561,7 @@
     perfMark('hub:boot');
     syncHomeScreen();
     Auth.bootSession();
+    document.body.classList.remove('is-signed-in');
     if (!S.token) { renderLogin(); return; }
     paintSignedInShell();
     openSession();

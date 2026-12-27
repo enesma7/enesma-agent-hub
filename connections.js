@@ -28,7 +28,8 @@
     inbox: 'M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5',
     feed: 'M5 5a14 14 0 0 1 14 14 M5 11a8 8 0 0 1 8 8 M6 19h.01',
     lock: 'M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3',
-    check: 'M5 12l5 5 9-10'
+    check: 'M5 12l5 5 9-10',
+    chrome: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8.2A3.8 3.8 0 1 1 8.2 12 M12 8.2h8.2 M8.7 14.2L4.6 7.1 M15.3 14.2l-4.1 7.1'
   };
   function icon(name, cls) {
     var NS = 'http://www.w3.org/2000/svg', s = d.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'cn-ico ' + (cls || '')); s.setAttribute('aria-hidden', 'true');
@@ -71,6 +72,11 @@
       return { connected: false, detail: g().calendarNeedsReconnect ? 'Reconnect Google to Add Calendar' : '', warn: !!g().calendarNeedsReconnect };
     },
     actions: function (s, ui) { return googleActions(ui, g().calendar); } });
+  register({ id: 'chrome-extension', icon: 'chrome', name: 'Chrome Extension', desc: '',
+    status: function () { return { connected: false, label: 'Available' }; },
+    actions: function () {
+      return [{ label: 'Add to Chrome', kind: 'red', href: CFG.ADD_EXTENSION || 'https://chromewebstore.google.com/detail/pajlenkhhijdmglohdjpboeogddobmil' }];
+    } });
   function googleActions(ui, on) {
     var out = [{ label: on ? 'Reconnect' : 'Connect Google', kind: on ? 'ghost' : 'red', run: function (b) { connectGoogle(b, ui); } }];
     if (g().connected) out.push({ label: 'Disconnect', kind: 'plain', confirm: 'Disconnect Google? E-Sign won’t be able to send email, and Calendar stops, until you connect again.', run: function (b) { busy(b, true); return esCall('gmailDisconnect').then(function (r) { S.g = r; ui.refresh(); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } });
@@ -187,8 +193,9 @@
       if (!S.cn) { list.appendChild(el('p', { class: 'pf-loading', text: 'Loading Your Connections…' })); return; }
       REG.forEach(function (c) {
         var st = c.status(S), acts = (c.actions ? c.actions(S, ui) : []), pnl = c.panel ? c.panel(S, ui) : null, showPanel = open[c.id] || (pnl && pnl.dataset && pnl.dataset.always);
-        var pill = el('span', { class: 'cn-pill ' + (st.connected ? 'on' : st.warn ? 'warn' : 'off'), text: st.connected ? 'Connected' : 'Not Connected' });
+        var pill = el('span', { class: 'cn-pill ' + (st.connected ? 'on' : st.warn ? 'warn' : 'off'), text: st.label || (st.connected ? 'Connected' : 'Not Connected') });
         var btns = el('div', { class: 'cn-acts' }, acts.map(function (a) {
+          if (a.href) return el('a', { class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', href: a.href, target: '_blank', rel: 'noopener', text: a.label });
           return el('button', { type: 'button', class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', text: a.label, onclick: function (e) {
             if (a.toggle) { open[c.id] = !open[c.id]; draw(); return; }
             if (a.confirm && !w.confirm(a.confirm)) return; ui.ok(''); var r = a.run(e.currentTarget); if (r && r.then) r.catch(function () { });

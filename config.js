@@ -5,11 +5,13 @@ window.HUB = {
   HUB_URL: 'https://agent.enesmarealty.com/',
   TC: 'https://app.enesmarealty.com/transactions/',
   ESIGN: 'https://app.enesmarealty.com/esign/',
-  MYBOOKS: 'https://app.enesmarealty.com/transactions/#/mybooks',
+  MYBOOKS: 'https://app.enesmarealty.com/transactions/#/ebooks',
+  EBOOKS: 'https://app.enesmarealty.com/transactions/#/ebooks',
+  CRM: 'https://app.enesmarealty.com/transactions/#/crm',
+  OPENHOUSE: 'https://app.enesmarealty.com/openhouse/',
   OFFICEHUBS: 'https://app.enesmarealty.com/officehubs/',
+  SHOP: 'https://shop.enesmarealty.com',
   CDA: 'https://app.enesmarealty.com/forms/cda.html',
   INVOICE: 'https://app.enesmarealty.com/forms/invoice.html',
-  ADD_IOS: 'https://apps.enesmarealty.com/?p=ios',
-  ADD_ANDROID: 'https://apps.enesmarealty.com/?p=android',
   ADD_EXTENSION: 'https://chromewebstore.google.com/detail/pajlenkhhijdmglohdjpboeogddobmil'
 };

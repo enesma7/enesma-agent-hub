@@ -7,7 +7,7 @@
 .pf-x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:28px;cursor:pointer;line-height:1}
 .pf-tabs{display:flex;gap:4px;border-bottom:1px solid rgba(0,0,7,.14);margin-bottom:14px}
 .pf-tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:rgba(0,0,7,.6);border-bottom:3px solid transparent}
-.pf-tabs button.on{color:#000007;border-bottom-color:#B5121B}
+.pf-tabs button.on{color:#000007;border-bottom-color:#9A0007}
 .pf-f{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;flex:1;min-width:0}
 .pf-l{font-size:13px;font-weight:600}.pf-h{font-size:12px;color:rgba(0,0,7,.6)}
 .pf-f input,.pf-f textarea{width:100%;padding:9px 11px;border:1px solid rgba(0,0,7,.2);border-radius:8px;font:inherit;background:#fff}
@@ -21,7 +21,7 @@
 /* Languages: English locked by default, other languages removable. */
 .pf-langs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid rgba(0,0,7,.2);border-radius:8px;background:#fff}
 .pf-lang-locked,.pf-lang-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.4}
-.pf-lang-locked{background:linear-gradient(90deg,#EAD59E,#D5BE87);color:#000007;cursor:default}
+.pf-lang-locked{background:linear-gradient(135deg,#EAD59E 0%,#D5BE87 100%);color:#000007;cursor:default}
 .pf-lang-lock{font-size:11px;opacity:.75}
 .pf-lang-pill{background:rgba(0,0,7,.06);color:#000007}
 .pf-lang-x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;color:#9A0007}
