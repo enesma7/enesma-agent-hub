@@ -2,6 +2,8 @@
 .admin-page { padding: 28px 0 56px; background: var(--white); }
 .admin-page h1 { margin: 0 0 22px; font-size: 32px; font-weight: 600; color: var(--black); }
 .admin-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin: 0 0 28px; }
+.admin-kpis-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.admin-kpis-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .admin-kpi {
   position: relative; overflow: hidden; background: #fff; border: 1px solid rgba(0,0,7,.1);
   border-radius: 16px; padding: 18px 16px 16px; min-height: 108px;
@@ -9,6 +11,8 @@
 .admin-kpi:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background-image: var(--gold); }
 .admin-kpi b { display: block; font-size: 28px; font-weight: 650; letter-spacing: -.02em; color: var(--black); }
 .admin-kpi span { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: rgba(0,0,7,.62); }
+.admin-kpi em { display: block; margin-top: 4px; font-style: normal; font-size: 13px; font-weight: 700; color: #000007; }
+.admin-kpi-link { width: 100%; text-align: left; cursor: pointer; font: inherit; }
 .admin-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 22px; }
 .admin-tabs button {
   border: 1px solid rgba(0,0,7,.14); background: #fff; color: var(--black);
@@ -77,11 +81,18 @@
 }
 .admin-chart h2 { margin: 0 0 10px; font-size: 16px; font-weight: 650; color: #000007; }
 .admin-chart-svg { width: 100%; height: auto; display: block; }
+.admin-charts-one { grid-template-columns: 1fr; }
+.admin-chart-wide { max-height: 240px; }
+.admin-legend { display: flex; gap: 16px; margin: 0 0 8px; }
+.admin-legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: #000007; }
+.admin-legend span:before { content: ""; width: 12px; height: 12px; border-radius: 4px; }
+.admin-legend-gold:before { background-image: linear-gradient(135deg, #EAD59E, #D5BE87); }
+.admin-legend-red:before { background-image: linear-gradient(135deg, #EF0207, #9A0007); }
 @media (max-width: 980px) {
-  .admin-kpis, .admin-books, .admin-charts { grid-template-columns: 1fr 1fr; }
+  .admin-kpis, .admin-kpis-six, .admin-kpis-five, .admin-books, .admin-charts { grid-template-columns: 1fr 1fr; }
   .admin-form { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .admin-kpis, .admin-books, .admin-charts { grid-template-columns: 1fr; }
+  .admin-kpis, .admin-kpis-six, .admin-kpis-five, .admin-books, .admin-charts { grid-template-columns: 1fr; }
   .admin-kv { grid-template-columns: 1fr; }
 }

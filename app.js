@@ -1482,6 +1482,8 @@
       '/broker-hub/offboarding': 'Offboarding',
       '/broker-hub/records': 'User Records',
       '/broker-hub/ebooks': 'Brokerage E-Books',
+      '/broker-hub/inhouse': 'In-House Escrows',
+      '/admin/inhouse': 'In-House Escrows',
       '/compliance': 'COMPLIANCE',
       '/compliance/transaction-checklists': 'Transaction Checklists',
       '/compliance/c-a-r-legal-hotline': 'C.A.R. Legal Hotline',
