@@ -1,6 +1,6 @@
 /* Static files only. Apps Script, Google APIs, and other origins are not touched,
    including when this page runs inside the Agent Hub mobile app. */
-var CACHE = "enesma-hub-v6";
+var CACHE = "enesma-hub-v7";
 importScripts("precache-list.js?v=11");
 
 var SHELL = [
