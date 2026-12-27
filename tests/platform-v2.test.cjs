@@ -18,7 +18,7 @@ assert(app.includes('class="tab-bar"') && app.includes('Transactions') && app.in
 assert(!/Add to iPhone|Add to Android|add-iphone|add-android/.test(app), 'install pills removed from Home');
 assert(!/ADD_IOS|ADD_ANDROID/.test(cfg), 'iOS and Android install URLs removed from config');
 assert(/ADD_EXTENSION/.test(cfg));
-assert(html.includes('app.js?v=75') && html.includes('app.css?v=52'));
+assert(html.includes('app.js?v=76') && html.includes('app.css?v=52') && html.includes('auth.js?v=4') && html.includes('photo-compress.js?v=1'));
 assert(html.includes('admin.js?v=7') && html.includes('admin.css?v=6') && html.includes('preferred-partners.js?v=1') && html.includes('inhouse-escrow.js?v=3') && html.includes('inhouse-lender.js?v=2'));
 assert(app.includes('Broker Hub') && app.includes('id="adminMount"') && app.includes('#/broker-hub'));
 assert(app.includes("location.hash = '#/branding-media'") && app.includes("p === '/compliance'"));
@@ -37,7 +37,9 @@ assert(/aspect-ratio: 16 \/ 9/.test(css) && /background: var\(--black\)/.test(cs
 assert(app.includes("img: 'assets/sites/partners-tile.jpg'"));
 assert(!app.includes("img: 'assets/sites/partners-01.jpg'"));
 assert(fs.readFileSync(path.join(root, 'assets/tech/crm-logo.svg'), 'utf8').includes('M236 84 L168 84 L168 296 L236 296'));
-assert(fs.readFileSync(path.join(root, 'assets/tech/ebooks-logo.svg'), 'utf8').includes('translate(122, 126) scale(0.285)'));
+assert(fs.readFileSync(path.join(root, 'assets/tech/ebooks-logo.svg'), 'utf8').includes('viewBox="40 70 300 300"'));
+assert(fs.readFileSync(path.join(root, 'assets/tech/ebooks-logo.svg'), 'utf8').includes('M610 5842'));
+assert(!fs.readFileSync(path.join(root, 'assets/tech/ebooks-logo.svg'), 'utf8').includes('translate(122, 126) scale(0.285)'));
 assert(!/<text[\s>]/.test(fs.readFileSync(path.join(root, 'assets/tech/crm-logo.svg'), 'utf8')));
 assert(!/<text[\s>]/.test(fs.readFileSync(path.join(root, 'assets/tech/ebooks-logo.svg'), 'utf8')));
 assert(/@media \(max-width: 520px\) \{[\s\S]*\.tech-grid-v2 \{ grid-template-columns: 1fr 1fr;/.test(css), 'tool tiles stay 2 columns on small phones');

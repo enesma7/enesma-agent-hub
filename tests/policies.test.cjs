@@ -216,8 +216,8 @@ function apply(rows, prev) {
   assert.ok(applyFn[0].includes('HubPolicy.applyTo(c, box)'));
   assert.ok(appSrc.includes('download="ENESMA-Realty-W9.pdf">Download PDF</a>'));
   assert.ok(calcSrc.includes('id="dlPdf">Download PDF</button>'));
-  assert.ok(indexSrc.includes('app.js?v=75'));
-  assert.ok(!indexSrc.includes('app.js?v=74'));
+  assert.ok(indexSrc.includes('app.js?v=76'));
+  assert.ok(!indexSrc.includes('app.js?v=75'));
   assert.strictEqual(cname.trim(), 'agent.enesmarealty.com');
 }
 

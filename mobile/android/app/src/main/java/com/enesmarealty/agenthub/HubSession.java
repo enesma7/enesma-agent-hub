@@ -10,6 +10,7 @@ import androidx.security.crypto.MasterKey;
 public final class HubSession {
     private static final String FILE = "enesma_session";
     private static final String KEY = "token";
+    private static final String DEVICE = "device";
     private final SharedPreferences prefs;
 
     public HubSession(Context context) {
@@ -45,5 +46,17 @@ public final class HubSession {
         if (prefs == null) return;
         prefs.edit().remove(KEY).apply();
         Log.i("ENESMA", "session cleared");
+    }
+
+    public String readDevice() {
+        if (prefs == null) return "";
+        String token = prefs.getString(DEVICE, "");
+        return token == null ? "" : token;
+    }
+
+    public void saveDevice(String token) {
+        if (prefs == null || token == null || token.isEmpty()) return;
+        prefs.edit().putString(DEVICE, token).apply();
+        Log.i("ENESMA", "device saved");
     }
 }

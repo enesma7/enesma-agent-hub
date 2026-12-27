@@ -219,13 +219,17 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
         let token = HubSession.read()
         let target = pendingURL
         if token.isEmpty {
-            webView?.load(URLRequest(url: target))
-            syncTabs()
+            restoreDeviceCookie { [weak self] in
+                self?.webView?.load(URLRequest(url: target))
+                self?.syncTabs()
+            }
             return
         }
-        setCookie(token) { [weak self] in
-            self?.webView?.load(URLRequest(url: target))
-            self?.syncTabs()
+        restoreDeviceCookie { [weak self] in
+            self?.setCookie(token) {
+                self?.webView?.load(URLRequest(url: target))
+                self?.syncTabs()
+            }
         }
     }
 
@@ -252,6 +256,32 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
                 self.webView?.configuration.websiteDataStore.httpCookieStore.delete(cookie)
             }
         }
+    }
+
+    private func restoreDeviceCookie(then: @escaping () -> Void) {
+        let token = HubSession.readDevice()
+        if token.isEmpty {
+            then()
+            return
+        }
+        setNamedCookie("enesma_dt", token, 30 * 24 * 60 * 60, then: then)
+    }
+
+    private func setNamedCookie(_ name: String, _ token: String, _ maxAge: TimeInterval, then: @escaping () -> Void) {
+        let encoded = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-._~"))) ?? token
+        let props: [HTTPCookiePropertyKey: Any] = [
+            .domain: ".enesmarealty.com",
+            .path: "/",
+            .name: name,
+            .value: encoded,
+            .secure: "TRUE",
+            .expires: Date().addingTimeInterval(maxAge)
+        ]
+        guard let cookie = HTTPCookie(properties: props), let store = webView?.configuration.websiteDataStore.httpCookieStore else {
+            then()
+            return
+        }
+        store.setCookie(cookie, completionHandler: then)
     }
 
     private func openOAuth(_ url: URL) {
@@ -394,6 +424,12 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
                 HubSession.save(token)
                 setCookie(token) {}
                 if lockView.isHidden && offlineView.isHidden { showTabs() }
+            }
+        } else if type == "device" {
+            let token = body["token"] as? String ?? ""
+            if !token.isEmpty {
+                HubSession.saveDevice(token)
+                setNamedCookie("enesma_dt", token, 30 * 24 * 60 * 60) {}
             }
         } else if type == "open" {
             openInApp(body["url"] as? String ?? "")

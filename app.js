@@ -1542,7 +1542,7 @@
       e.preventDefault();
       var b = qs('#lb'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Signing in…';
       var em = qs('#lu').value.trim().toLowerCase();
-      Auth.api('login', { email: em, username: em, password: qs('#lp').value, deviceToken: Auth.getCookie('enesma_dt') || '' }).then(function (d) {
+      Auth.api('login', { email: em, username: em, password: qs('#lp').value, deviceToken: (Auth.deviceToken && Auth.deviceToken()) || Auth.getCookie('enesma_dt') || '' }).then(function (d) {
         if (d && d.needsOtp) return renderOtp(d);
         Auth.finishLogin(d);
         afterAuth();
@@ -1666,7 +1666,7 @@
       var photoBtn = rosterPhotoSrc(agent) ? 'Change Photo' : 'Upload Photo';
       var admin = HubRoster.isAdmin(S.user)
         ? '<div class="photo-admin"><button class="btn" id="photoBtn" type="button">' + photoBtn + '</button>' +
-          '<input id="photoFile" type="file" accept="image/png" hidden>' +
+          '<input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>' +
           '<p class="photo-msg" id="photoMsg" role="status"></p></div>'
         : '';
       root.innerHTML = '<p class="roster-back"><a href="#/agents">All Agents</a></p><div class="agent">' +

@@ -172,8 +172,10 @@ public final class HubShell {
     private void loadPending() {
         String token = session.read();
         String target = pendingUrl == null ? HubLinks.HUB : pendingUrl;
-        if (!token.isEmpty()) setSessionCookie(token, () -> webView.loadUrl(target));
-        else webView.loadUrl(target);
+        restoreDeviceCookie(() -> {
+            if (!token.isEmpty()) setSessionCookie(token, () -> webView.loadUrl(target));
+            else webView.loadUrl(target);
+        });
         syncTabs();
     }
 
@@ -190,6 +192,20 @@ public final class HubShell {
         CookieManager cookies = CookieManager.getInstance();
         cookies.setCookie("https://agent.enesmarealty.com", "enesma_sso=; Domain=.enesmarealty.com; Path=/; Max-Age=0");
         cookies.flush();
+    }
+
+    private void restoreDeviceCookie(Runnable then) {
+        String token = session.readDevice();
+        if (token.isEmpty()) {
+            then.run();
+            return;
+        }
+        String value = "enesma_dt=" + Uri.encode(token) + "; Domain=.enesmarealty.com; Path=/; Secure; Max-Age=2592000; SameSite=Lax";
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setCookie("https://agent.enesmarealty.com", value, ok -> activity.runOnUiThread(() -> {
+            cookies.flush();
+            then.run();
+        }));
     }
 
     boolean takeover(String raw) {
@@ -695,6 +711,12 @@ public final class HubShell {
         }
         session.save(token);
         setSessionCookie(token, () -> {});
+    }
+
+    private void onDevice(String token) {
+        if (token == null || token.isEmpty()) return;
+        session.saveDevice(token);
+        restoreDeviceCookie(() -> {});
         boolean blocked = lockView.getVisibility() == View.VISIBLE || offlineView.getVisibility() == View.VISIBLE;
         if (!blocked) showTabs();
     }
@@ -711,6 +733,7 @@ public final class HubShell {
             JSONObject msg = new JSONObject(json);
             String type = msg.optString("type");
             if ("session".equals(type)) onSession(msg.optString("token"));
+            else if ("device".equals(type)) onDevice(msg.optString("token"));
             else if ("open".equals(type)) openUrl(msg.optString("url"));
             else if ("share".equals(type)) share(msg.optString("title"), msg.optString("text"), msg.optString("url"));
             else if ("pick-image".equals(type)) files.pick();
