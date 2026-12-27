@@ -51,9 +51,12 @@ assert(!/enesma7@gmail\.com/.test(conn + gb + css));
 // each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
 assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
 assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.test(conn) && /Send Test Text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
-assert(html.includes('connections.js?v=7'), 'index.html cache-busts connections.js');
-assert(/<script src="connections\.js\?v=7"><\/script>/.test(html), 'connections.js loads with the page');
-assert(/<script src="connections-grokbot\.js\?v=4"><\/script>/.test(html), 'Grok Bot connector loads with the page');
+assert(html.includes('connections.js?v=8'), 'index.html cache-busts connections.js');
+assert(/<script src="connections\.js\?v=8"><\/script>/.test(html), 'connections.js loads with the page');
+assert(/<script src="connections-grokbot\.js\?v=5"><\/script>/.test(html), 'Grok Bot connector loads with the page');
+assert(!/dataset\.always/.test(gb), 'Grok Bot Connector does not stay expanded inline');
+assert(/cn-modal/.test(conn) && /cn-modal/.test(css), 'connector details open in a pop-up modal');
+assert(!/list\.appendChild\(el\('div', \{ class: 'cn-panel' \}/.test(conn), 'connector panels do not expand inline under the row');
 assert(/<script src="profile\.js\?v=7"><\/script>/.test(html), 'profile.js loads with the page');
 console.log('connections static tests ok');
 const google = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'google-return.test.cjs')], { stdio: 'inherit' });

@@ -539,7 +539,7 @@
       { title: 'Calculators', href: '#/calculators', img: 'assets/sites/home-07.jpg' },
       { title: 'Agents', href: '#/agents', img: 'assets/sites/home-05.jpg' },
       { title: 'Refer an Agent', href: '#/refer', img: 'assets/tiles/broker.jpg' },
-      { title: 'Preferred Partners', href: '#/preferred-partners', img: 'assets/sites/partners-01.jpg' },
+      { title: 'Preferred Partners', href: '#/preferred-partners', img: 'assets/sites/partners-tile.jpg' },
       { title: 'Shop', href: CFG.SHOP || 'https://shop.enesmarealty.com', img: 'assets/sites/home-shop.jpg', ext: true }
     ];
   }

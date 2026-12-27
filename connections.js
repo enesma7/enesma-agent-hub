@@ -175,39 +175,69 @@
   }
 
   /* ------------------------------ pane ------------------------------ */
+  var modalId = '';
+  function closeConnectorModal() {
+    modalId = '';
+    var old = d.querySelector('.cn-modal');
+    if (old) old.remove();
+  }
   function pane() {
-    var root = el('div', { class: 'cn' }), msgBox = el('p', { class: 'pf-msg', role: 'status' }), list = el('div', { class: 'cn-list' }), open = {};
+    var root = el('div', { class: 'cn' }), msgBox = el('p', { class: 'pf-msg', role: 'status' }), list = el('div', { class: 'cn-list' });
     var ui = {
       ok: function (t) { msgBox.textContent = t || ''; msgBox.className = 'pf-msg ok'; },
       err: function (t) { msgBox.textContent = t || ''; msgBox.className = 'pf-msg bad'; },
       refresh: function () { draw(); }, reload: function () { load(); }, el: el, busy: busy, fld: fld, copyBox: copyBox, icon: icon, S: S, esCall: esCall
     };
     root.appendChild(msgBox); root.appendChild(list);
+    function actionBtn(a, c) {
+      if (a.href) return el('a', { class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', href: a.href, target: '_blank', rel: 'noopener', text: a.label });
+      return el('button', { type: 'button', class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', text: a.label, onclick: function (e) {
+        if (a.toggle) { modalId = c.id; draw(); return; }
+        if (a.confirm && !w.confirm(a.confirm)) return; ui.ok(''); var r = a.run(e.currentTarget); if (r && r.then) r.catch(function () { });
+      } });
+    }
+    function drawModal(c) {
+      closeConnectorModal();
+      modalId = c.id;
+      var st = c.status(S), acts = (c.actions ? c.actions(S, ui) : []).filter(function (a) { return !a.toggle; }), pnl = c.panel ? c.panel(S, ui) : null;
+      var pill = el('span', { class: 'cn-pill ' + (st.connected ? 'on' : st.warn ? 'warn' : 'off'), text: st.label || (st.connected ? 'Connected' : 'Not Connected') });
+      var box = el('div', { class: 'cn-modal-box' }, [
+        el('button', { class: 'cn-modal-x', type: 'button', 'aria-label': 'Close', text: '×', onclick: function () { closeConnectorModal(); } }),
+        el('div', { class: 'cn-modal-head' }, [el('div', { class: 'cn-ic' }, [icon(c.icon)]), el('h3', { text: c.name }), pill]),
+        st.detail ? el('p', { class: 'cn-detail', text: st.detail }) : null,
+        acts.length ? el('div', { class: 'cn-modal-acts' }, acts.map(function (a) { return actionBtn(a, c); })) : null,
+        pnl ? el('div', { class: 'cn-panel' }, [pnl]) : null
+      ]);
+      var overlay = el('div', { class: 'cn-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': c.name, onclick: function (e) { if (e.target === overlay) closeConnectorModal(); } }, [box]);
+      d.body.appendChild(overlay);
+    }
     function draw() {
       list.innerHTML = '';
+      var keep = modalId;
+      closeConnectorModal();
+      modalId = keep;
       if (!S.cn) { list.appendChild(el('p', { class: 'pf-loading', text: 'Loading Your Connections…' })); return; }
       var order = ['grokbot', 'chrome-extension', 'google', 'crm-mailbox', 'calendar-feed', 'twilio'];
-      REG.slice().sort(function (a, b) {
+      var sorted = REG.slice().sort(function (a, b) {
         var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-      }).forEach(function (c) {
-        var st = c.status(S), acts = (c.actions ? c.actions(S, ui) : []), pnl = c.panel ? c.panel(S, ui) : null, showPanel = open[c.id] || (c.id === 'twilio' && twDraft.open) || (pnl && pnl.dataset && pnl.dataset.always);
+      });
+      sorted.forEach(function (c) {
+        var st = c.status(S);
         var pill = el('span', { class: 'cn-pill ' + (st.connected ? 'on' : st.warn ? 'warn' : 'off'), text: st.label || (st.connected ? 'Connected' : 'Not Connected') });
-        var btns = el('div', { class: 'cn-acts' }, acts.map(function (a) {
-          if (a.href) return el('a', { class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', href: a.href, target: '_blank', rel: 'noopener', text: a.label });
-          return el('button', { type: 'button', class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', text: a.label, onclick: function (e) {
-            if (a.toggle) { open[c.id] = !open[c.id]; draw(); return; }
-            if (a.confirm && !w.confirm(a.confirm)) return; ui.ok(''); var r = a.run(e.currentTarget); if (r && r.then) r.catch(function () { });
-          } });
-        }));
-        var row = el('div', { class: 'cn-row', 'data-id': c.id }, [
+        var row = el('button', { type: 'button', class: 'cn-row', 'data-id': c.id, onclick: function () { modalId = c.id; draw(); } }, [
           el('div', { class: 'cn-ic' }, [icon(c.icon)]),
           el('div', { class: 'cn-main' }, [el('div', { class: 'cn-name' }, [el('b', { text: c.name, title: c.desc || '' }), pill]),
-            st.detail ? el('p', { class: 'cn-detail', text: st.detail }) : null]),
-          btns]);
+            st.detail ? el('p', { class: 'cn-detail', text: st.detail }) : null])
+        ]);
         list.appendChild(row);
-        if (pnl && (showPanel || acts.every(function (a) { return !a.toggle; }))) list.appendChild(el('div', { class: 'cn-panel' }, [pnl]));
       });
+      if (modalId) {
+        var openC = null;
+        for (var i = 0; i < sorted.length; i++) if (sorted[i].id === modalId) openC = sorted[i];
+        if (openC) drawModal(openC);
+        else closeConnectorModal();
+      }
     }
     function load() {
       var seen = gRead;
@@ -221,10 +251,17 @@
       });
       Promise.all([p1, p2]).then(draw).catch(function (e) { list.innerHTML = ''; list.appendChild(el('p', { class: 'pf-msg bad', text: e.message })); });
     }
+    modalId = '';
     draw(); load();
     root.__ui = ui;
     return root;
   }
+  d.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !d.querySelector('.cn-modal')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closeConnectorModal();
+  }, true);
 
   /* ------------------------------ Google return + deep link (works with profile.js) ------------------------------ */
   var params = new URLSearchParams(location.search), wantOpen = params.get('open') === 'connections', gret = params.get('code') && params.get('state') ? { code: params.get('code'), state: params.get('state') } : null, gdeny = params.get('error') && params.get('state');

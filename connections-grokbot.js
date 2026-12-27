@@ -81,7 +81,6 @@
     },
     panel: function (s, ui) {
       var g = GC(s), k = g.key || {}, wh = g.webhook || {}, box = el('div', { class: 'cn-form' });
-      box.dataset.always = '1';
       box.appendChild(el('h4', { class: 'cn-sec', text: 'Grok Bot Connector' }));
       if (shown.key) box.appendChild(el('div', { class: 'cn-key' }, [field(ui, 'API Key', shown.key)]));
       else box.appendChild(field(ui, 'API Key', k.hasKey ? (k.prefix || 'Created') : ''));

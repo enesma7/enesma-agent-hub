@@ -780,7 +780,7 @@ button, input { font: inherit; }
 }
 .tech-grid-v2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
 .tech-tile {
-  display: grid; place-items: center; aspect-ratio: 1 / 1; padding: 18px;
+  display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 12px 14px;
   background: var(--black); border: 1px solid rgba(234,213,158,.22); border-radius: 16px;
   text-decoration: none; color: var(--white);
   box-shadow: 0 10px 24px rgba(0,0,7,.12);
@@ -884,5 +884,5 @@ button, input { font: inherit; }
 @media (max-width: 520px) {
   .hub-grid, .brand-logos, .brand-colors, .brand-videos, .admin-grid { grid-template-columns: 1fr; }
   .tech-grid-v2 { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tech-tile { padding: 12px; }
+  .tech-tile { padding: 10px; }
 }
