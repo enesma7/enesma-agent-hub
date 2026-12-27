@@ -2,6 +2,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const html = rd('index.html'), profile = rd('profile.js'), conn = rd('connections.js'), gb = rd('connections-grokbot.js'), css = rd('connections.css'), cfg = rd('config.js');
+const hubJs = ['app.js', 'calculators.js', 'profile.js', 'roster.js', 'roster-public.js', 'extension/popup.js', 'extension/hub.js'].map(rd).join('\n');
 
 // tab order: Profile, Connections, Password, Login email
 assert(/tabList\.splice\(1, 0, \['connections', 'Connections'\]\)/.test(profile), 'Connections is inserted at index 1');
@@ -10,7 +11,8 @@ assert(/\['profile', 'Profile'\], \['password', 'Password'\], \['email', 'Login 
 const i = s => html.indexOf(s); assert(i('connections.js') > 0 && i('connections.js') < i('connections-grokbot.js') && i('connections-grokbot.js') < i('profile.js') && i('connections.css') > 0);
 assert(/open\(startTab\)/.test(profile) && /open=connections/.test(conn));
 // data-driven registry with all six rows
-['google-email', 'google-calendar', 'crm-mailbox', 'calendar-feed', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id)); assert(gb.includes("id: 'grokbot'"));
+['google-email', 'google-calendar', 'crm-mailbox', 'calendar-feed', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id));
+assert(gb.includes("id: 'grokbot'") && gb.includes("name: 'Grok Bot Connector'"));
 assert(/register\(c\)/.test(conn) && /HubConnections = \{[^}]*register/.test(conn));
 // no secrets stored in the browser, no inline HTML from data, no eval
 [conn, gb].forEach(src => {
@@ -19,10 +21,22 @@ assert(/register\(c\)/.test(conn) && /HubConnections = \{[^}]*register/.test(con
   assert(!/(client_secret|refresh_token|AUTH_TOKEN|ehk_GK[A-Za-z0-9]{14}_)/.test(src), 'no secrets in source');
 });
 assert(/sessionStorage\.setItem\('hub_gconn'/.test(conn) && !/sessionStorage\.setItem\([^)]*key/i.test(gb), 'only a harmless flag is kept in sessionStorage; the API key is memory only');
-// phase 2 is marked unverified where we have not seen the Grok Bot screen
-assert((gb.match(/unverified\(\)/g) || []).length >= 4);
+// phase 2 Grok Bot connector: generate, copy setup fields, revoke / regenerate, optional webhook
+assert(/Generate Grok Bot Key/.test(gb) && /Regenerate Key/.test(gb) && /Revoke Key/.test(gb));
+assert(/connGrokKeyCreate/.test(gb) && /connGrokKeyRevoke/.test(gb));
+assert(/if \(k\.hasKey\) return \{ connected: true/.test(gb), 'an active Grok Bot API key marks the row Connected');
+assert(!/label: 'Disconnect'/.test(gb), 'Grok Bot row uses Revoke Key instead of a duplicate Disconnect');
+assert(/connWebhookSave/.test(gb) && /connWebhookRemove/.test(gb) && /connWebhookTest/.test(gb));
+['API Key', 'Server URL', 'Header Name', 'Header Value', 'Webhook URL', 'Connector Setup', 'Grok Bot Connector'].forEach(label => assert(gb.includes(label), label));
+assert(/Authorization/.test(gb) && /Bearer /.test(gb) && /Remote HTTPS/.test(gb) && /ENESMA Hub/.test(gb));
+assert(!/unverified\(/.test(gb), 'no unverified helper labels');
+assert(!/Copy your key now|Add it to your Grok Bot|What your Grok Bot can do|shown once/.test(gb), 'no helper or disclosure paragraphs');
+assert(!/isAdmin/.test(gb), 'every signed-in agent can manage their own Grok Bot key');
+// Hub tools in this repo have no independent Connect / Disconnect account controls
+assert(!/gmailStart|gmailDisconnect|connTwilioConnect|connMailboxSave|msgSaveConnector/.test(hubJs), 'Hub pages do not link accounts outside Connections');
+assert(/Not Connected/.test(conn));
 // brand colours
-assert(/#EF0207/i.test(css) && /#9A0007/i.test(css) && /#EAD59E/i.test(css) && /#D5BE87/i.test(css));
+assert(/#EF0207/i.test(css) && /#9A0007/i.test(css) && /#EAD59E/i.test(css) && /#D5BE87/i.test(css) && /#000007/i.test(css));
 // the page cannot grow past the screen on a phone
 assert(/grid-template-columns:minmax\(0,1fr\)/.test(css) && /max-width:600px/.test(css));
 // config: E-Sign API host is allowed by the CSP and the HUB url returns to the Hub
@@ -31,10 +45,11 @@ assert(/ESIGN_API_URL/.test(cfg)); const csp = /Content-Security-Policy"[^>]*con
 assert(!/enesma7@gmail\.com/.test(conn + gb + css));
 // each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
 assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
-assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone number/.test(conn) && /Send test text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
-assert(html.includes('connections.js?v=4'), 'index.html cache-busts connections.js');
-assert(/<script src="connections\.js\?v=4"><\/script>/.test(html), 'connections.js loads with the page');
-assert(/<script src="profile\.js\?v=4"><\/script>/.test(html), 'profile.js loads with the page');
+assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.test(conn) && /Send Test Text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
+assert(html.includes('connections.js?v=5'), 'index.html cache-busts connections.js');
+assert(/<script src="connections\.js\?v=5"><\/script>/.test(html), 'connections.js loads with the page');
+assert(/<script src="connections-grokbot\.js\?v=4"><\/script>/.test(html), 'Grok Bot connector loads with the page');
+assert(/<script src="profile\.js\?v=5"><\/script>/.test(html), 'profile.js loads with the page');
 console.log('connections static tests ok');
 const google = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'google-return.test.cjs')], { stdio: 'inherit' });
 if (google.status !== 0) process.exit(google.status || 1);

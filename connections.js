@@ -59,16 +59,16 @@
   function g() { return S.g || {}; }
   register({ id: 'google-email', icon: 'mail', name: 'Email (Google)', desc: 'Sends E-Sign invitations and reminders from your own Gmail. Send only; it can’t read your inbox.', usedBy: 'E-Sign',
     status: function () {
-      if (S.gErr) return { connected: false, detail: 'Google sign-in unavailable', warn: true };
+      if (S.gErr) return { connected: false, detail: 'Google Sign-In Unavailable', warn: true };
       if (g().connected) return { connected: true, detail: g().email || '' };
-      return { connected: false, detail: g().error ? 'Needs reconnecting' : '', warn: !!g().error };
+      return { connected: false, detail: g().error ? 'Needs Reconnecting' : '', warn: !!g().error };
     },
     actions: function (s, ui) { return googleActions(ui, g().connected); } });
   register({ id: 'google-calendar', icon: 'cal', name: 'Calendar (Google)', desc: 'Lets ENESMA tools add your follow-ups and closing dates to your Google Calendar.', usedBy: 'CRM follow-ups',
     status: function () {
-      if (S.gErr) return { connected: false, detail: 'Google sign-in unavailable', warn: true };
+      if (S.gErr) return { connected: false, detail: 'Google Sign-In Unavailable', warn: true };
       if (g().calendar) return { connected: true, detail: g().email || '' };
-      return { connected: false, detail: g().calendarNeedsReconnect ? 'Reconnect Google to add Calendar' : '', warn: !!g().calendarNeedsReconnect };
+      return { connected: false, detail: g().calendarNeedsReconnect ? 'Reconnect Google to Add Calendar' : '', warn: !!g().calendarNeedsReconnect };
     },
     actions: function (s, ui) { return googleActions(ui, g().calendar); } });
   function googleActions(ui, on) {
@@ -81,12 +81,12 @@
     esCall('gmailStart', { via: 'hub' }).then(function (r) { try { sessionStorage.setItem('hub_gconn', '1'); } catch (e) { } location.href = r.url; }).catch(function (e) { busy(b, false); ui.err(e.message); });
   }
 
-  register({ id: 'crm-mailbox', icon: 'inbox', name: 'CRM mailbox', desc: 'Business mailbox the CRM uses for bulk and campaign email (app password; sent through the ENESMA relay).', usedBy: 'Transaction Center CRM',
-    status: function (s) { var m = s.cn.mailbox || {}; return m.available === false ? { connected: false, detail: 'Not installed yet' } : { connected: !!m.connected, detail: m.account || '' }; },
+  register({ id: 'crm-mailbox', icon: 'inbox', name: 'CRM Mailbox', desc: 'Business mailbox the CRM uses for bulk and campaign email (app password; sent through the ENESMA relay).', usedBy: 'Transaction Center CRM',
+    status: function (s) { var m = s.cn.mailbox || {}; return m.available === false ? { connected: false, detail: 'Not Installed Yet' } : { connected: !!m.connected, detail: m.account || '' }; },
     actions: function (s, ui) {
       var m = s.cn.mailbox || {}; if (m.available === false) return [];
-      var a = [{ label: m.connected ? 'Change mailbox' : 'Connect mailbox', kind: m.connected ? 'ghost' : 'red', toggle: 'mailbox' }];
-      if (m.connected) a.push({ label: 'Send test', kind: 'ghost', run: function (b) { busy(b, true, 'Sending…'); return Auth.api('connMailboxTest', {}).then(function (r) { busy(b, false); ui.ok('Test email sent to ' + r.to + '.'); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } },
+      var a = [{ label: m.connected ? 'Change Mailbox' : 'Connect Mailbox', kind: m.connected ? 'ghost' : 'red', toggle: 'mailbox' }];
+      if (m.connected) a.push({ label: 'Send Test', kind: 'ghost', run: function (b) { busy(b, true, 'Sending…'); return Auth.api('connMailboxTest', {}).then(function (r) { busy(b, false); ui.ok('Test email sent to ' + r.to + '.'); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } },
         { label: 'Disconnect', kind: 'plain', confirm: 'Disconnect the CRM mailbox? Email campaigns stop until you connect again.', run: function (b) { busy(b, true); return Auth.api('connMailboxDisconnect').then(function (r) { s.cn.mailbox = r.mailbox; ui.refresh(); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } });
       return a;
     },
@@ -95,25 +95,25 @@
       var sender = el('input', { type: 'email', maxlength: 120, placeholder: 'you@yourbusiness.com', value: m.account || '', autocomplete: 'off' }), pw = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'App password' }),
         pr = el('select', null, Object.keys(provs).map(function (k) { return el('option', { value: k, text: provs[k].label || k }); })), nm = el('input', { type: 'text', maxlength: 80, placeholder: 'Name shown to clients' });
       pr.value = m.provider || 'gmail';
-      var go = el('button', { class: 'btn', type: 'button', text: 'Save mailbox', onclick: function () {
+      var go = el('button', { class: 'btn', type: 'button', text: 'Save Mailbox', onclick: function () {
         busy(go, true, 'Saving…');
-        Auth.api('connMailboxSave', { sender: sender.value, secret: pw.value, provider: pr.value, fromName: nm.value }).then(function (r) { s.cn.mailbox = r.mailbox; pw.value = ''; ui.refresh(); ui.ok('Mailbox connected.'); }).catch(function (e) { busy(go, false); ui.err(e.message); });
+        Auth.api('connMailboxSave', { sender: sender.value, secret: pw.value, provider: pr.value, fromName: nm.value }).then(function (r) { s.cn.mailbox = r.mailbox; pw.value = ''; ui.refresh(); ui.ok('Mailbox Connected.'); }).catch(function (e) { busy(go, false); ui.err(e.message); });
       } });
-      return el('div', { class: 'cn-form' }, [el('div', { class: 'pf-row' }, [fld('Mailbox address', sender), fld('Provider', pr)]), el('div', { class: 'pf-row' }, [fld('App password', pw), fld('From name', nm)]), el('div', { class: 'pf-acts' }, [go])]);
+      return el('div', { class: 'cn-form' }, [el('div', { class: 'pf-row' }, [fld('Mailbox Address', sender), fld('Provider', pr)]), el('div', { class: 'pf-row' }, [fld('App Password', pw), fld('From Name', nm)]), el('div', { class: 'pf-acts' }, [go])]);
     } });
 
-  register({ id: 'calendar-feed', icon: 'feed', name: 'Calendar feed', desc: 'A private link that puts your CRM follow-ups in Apple, Google or Outlook calendar.', usedBy: 'Transaction Center CRM',
+  register({ id: 'calendar-feed', icon: 'feed', name: 'Calendar Feed', desc: 'A private link that puts your CRM follow-ups in Apple, Google or Outlook calendar.', usedBy: 'Transaction Center CRM',
     status: function (s) { var f = s.cn.calendarFeed || {}; return { connected: !!f.connected, detail: f.since ? 'Since ' + new Date(f.since).toLocaleDateString() : '' }; },
     actions: function (s, ui) {
       var on = !!(s.cn.calendarFeed || {}).connected;
       function set(v, b) { busy(b, true); return Auth.api('connFeedSet', { on: v }).then(function (r) { s.cn.calendarFeed = r.calendarFeed; s.feedUrl = r.token ? (CFG.API_URL + '?feed=' + encodeURIComponent(r.token)) : ''; ui.refresh(); }).catch(function (e) { busy(b, false); ui.err(e.message); }); }
-      var a = [{ label: on ? 'New link' : 'Turn on', kind: on ? 'ghost' : 'red', confirm: on ? 'Make a new link? The old one stops working.' : '', run: function (b) { return set(true, b); } }];
-      if (on) a.push({ label: 'Turn off', kind: 'plain', confirm: 'Turn off the calendar feed? Calendars subscribed to it stop updating.', run: function (b) { return set(false, b); } });
+      var a = [{ label: on ? 'New Link' : 'Turn On', kind: on ? 'ghost' : 'red', confirm: on ? 'Make a new link? The old one stops working.' : '', run: function (b) { return set(true, b); } }];
+      if (on) a.push({ label: 'Turn Off', kind: 'plain', confirm: 'Turn off the calendar feed? Calendars subscribed to it stop updating.', run: function (b) { return set(false, b); } });
       return a;
     },
     panel: function (s) {
       if (!s.feedUrl) return null;
-      return el('div', { class: 'cn-form' }, [el('span', { class: 'pf-l', text: 'Feed link' }), copyBox(s.feedUrl)]);
+      return el('div', { class: 'cn-form' }, [el('span', { class: 'pf-l', text: 'Feed Link' }), copyBox(s.feedUrl)]);
     } });
 
   var twDraft = { sid: '', token: '', number: '', numbers: [] };   // in memory only; cleared on success, disconnect or when the tab closes
@@ -123,8 +123,8 @@
       return t.connected ? { connected: true, detail: fmtPhone(t.number) + (t.accountSid ? ' · ' + t.accountSid : '') } : { connected: false, detail: '' };
     },
     actions: function (s, ui) {
-      var t = s.cn.twilio || {}, a = [{ label: 'Connect', kind: 'red', run: function (b) { return twConnect(s, ui, b); } }];
-      if (t.connected) a.push({ label: 'Send test text', kind: 'ghost', run: function (b) { busy(b, true, 'Sending…'); return Auth.api('connTwilioTest').then(function (r) { busy(b, false); ui.ok('Test text sent to ' + r.to + '.'); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } },
+      var t = s.cn.twilio || {}, a = [{ label: t.connected ? 'Update' : 'Connect', kind: 'red', run: function (b) { return twConnect(s, ui, b); } }];
+      if (t.connected) a.push({ label: 'Send Test Text', kind: 'ghost', run: function (b) { busy(b, true, 'Sending…'); return Auth.api('connTwilioTest').then(function (r) { busy(b, false); ui.ok('Test text sent to ' + r.to + '.'); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } },
         { label: 'Disconnect', kind: 'plain', confirm: 'Disconnect Twilio? Texting through ENESMA stops until you connect again.', run: function (b) { busy(b, true); return Auth.api('connTwilioDisconnect').then(function (r) { twDraft = { sid: '', token: '', number: '', numbers: [] }; s.cn.twilio = r.twilio; ui.refresh(); }).catch(function (e) { busy(b, false); ui.err(e.message); }); } });
       return a;
     },
@@ -134,26 +134,26 @@
         tok = el('input', { type: 'password', autocomplete: 'new-password', maxlength: 80, placeholder: t.connected ? t.token : '', 'aria-label': 'Auth Token', value: twDraft.token }),
         num;
       if (twDraft.numbers.length) {
-        num = el('select', { 'aria-label': 'Phone number' }, twDraft.numbers.map(function (n) { return el('option', { value: n.number, text: fmtPhone(n.number) }); }));
+        num = el('select', { 'aria-label': 'Phone Number' }, twDraft.numbers.map(function (n) { return el('option', { value: n.number, text: fmtPhone(n.number) }); }));
         num.value = twDraft.number || twDraft.numbers[0].number;
-      } else num = el('input', { type: 'tel', autocomplete: 'off', placeholder: '+1…', 'aria-label': 'Phone number', value: twDraft.number || (t.connected ? t.number : '') });
+      } else num = el('input', { type: 'tel', autocomplete: 'off', placeholder: '+1…', 'aria-label': 'Phone Number', value: twDraft.number || (t.connected ? t.number : '') });
       if (t.connected && !twDraft.sid) sid.placeholder = t.accountSid;
       [sid, tok, num].forEach(function (i) { i.addEventListener('input', function () { twDraft.sid = sid.value; twDraft.token = tok.value; twDraft.number = num.value; }); i.addEventListener('change', function () { twDraft.number = num.value; }); });
       box.appendChild(el('div', { class: 'pf-row' }, [fld('Account SID', sid), fld('Auth Token', tok)]));
-      box.appendChild(el('div', { class: 'pf-row' }, [fld('Phone number', num)]));
+      box.appendChild(el('div', { class: 'pf-row' }, [fld('Phone Number', num)]));
       box.dataset.always = '1';
       return box;
     } });
   function twConnect(s, ui, b) {
     var p = d;
-    var sidEl = p.querySelector('input[aria-label="Account SID"]'), tokEl = p.querySelector('input[aria-label="Auth Token"]'), numEl = p.querySelector('[aria-label="Phone number"]');
+    var sidEl = p.querySelector('input[aria-label="Account SID"]'), tokEl = p.querySelector('input[aria-label="Auth Token"]'), numEl = p.querySelector('[aria-label="Phone Number"]');
     twDraft.sid = (sidEl && sidEl.value) || ''; twDraft.token = (tokEl && tokEl.value) || ''; twDraft.number = (numEl && numEl.value) || twDraft.number;
     var sid = twDraft.sid.trim();
     busy(b, true, 'Checking…');
     return Auth.api('connTwilioConnect', { accountSid: sid, authToken: twDraft.token, number: twDraft.number }).then(function (r) {
       s.cn.twilio = r.twilio;
       if (r.needNumber) { twDraft.numbers = r.numbers || []; twDraft.number = ''; ui.refresh(); ui.ok('Choose a phone number.'); return; }
-      twDraft = { sid: '', token: '', number: '', numbers: [] }; ui.refresh(); ui.ok('Twilio connected.');
+      twDraft = { sid: '', token: '', number: '', numbers: [] }; ui.refresh(); ui.ok('Twilio Connected.');
     }).catch(function (e) { busy(b, false); ui.err(e.message); });
   }
 
@@ -184,10 +184,10 @@
     root.appendChild(msgBox); root.appendChild(list);
     function draw() {
       list.innerHTML = '';
-      if (!S.cn) { list.appendChild(el('p', { class: 'pf-loading', text: 'Loading your connections…' })); return; }
+      if (!S.cn) { list.appendChild(el('p', { class: 'pf-loading', text: 'Loading Your Connections…' })); return; }
       REG.forEach(function (c) {
         var st = c.status(S), acts = (c.actions ? c.actions(S, ui) : []), pnl = c.panel ? c.panel(S, ui) : null, showPanel = open[c.id] || (pnl && pnl.dataset && pnl.dataset.always);
-        var pill = el('span', { class: 'cn-pill ' + (st.connected ? 'on' : st.warn ? 'warn' : 'off'), text: st.connected ? 'Connected' : 'Not connected' });
+        var pill = el('span', { class: 'cn-pill ' + (st.connected ? 'on' : st.warn ? 'warn' : 'off'), text: st.connected ? 'Connected' : 'Not Connected' });
         var btns = el('div', { class: 'cn-acts' }, acts.map(function (a) {
           return el('button', { type: 'button', class: 'btn' + (a.kind === 'red' ? '' : a.kind === 'ghost' ? ' ghost' : ' plain') + ' small', text: a.label, onclick: function (e) {
             if (a.toggle) { open[c.id] = !open[c.id]; draw(); return; }
