@@ -18,7 +18,11 @@ assert(app.includes('class="tab-bar"') && app.includes('Transactions') && app.in
 assert(!/Add to iPhone|Add to Android|add-iphone|add-android/.test(app), 'install pills removed from Home');
 assert(!/ADD_IOS|ADD_ANDROID/.test(cfg), 'iOS and Android install URLs removed from config');
 assert(/ADD_EXTENSION/.test(cfg));
-assert(html.includes('app.js?v=68') && html.includes('app.css?v=51'));
+assert(html.includes('app.js?v=71') && html.includes('app.css?v=52'));
+assert(html.includes('admin.js?v=2') && html.includes('admin.css?v=1'));
+assert(app.includes('Brokerage Admin') && app.includes('id="adminMount"'));
+assert(app.includes("location.hash = '#/branding-media'") && app.includes("p === '/compliance'"));
+assert(app.includes("!isBrokerAdmin()"));
 assert(app.includes("img: 'assets/tech/transaction-center-logo.svg'"));
 assert(app.includes("img: 'assets/tech/esign-logo.svg'"));
 assert(app.includes("img: 'assets/tech/crm-logo.svg'"));

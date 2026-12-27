@@ -347,9 +347,11 @@ test('a slow gmailStatus from before the exchange cannot clear Calendar', async 
   await env.flush();
   assert.equal(env.sandbox.HubConnections.state.g.calendar, true);
   assert.equal(env.cn.children[0].textContent, 'Google connected: email and calendar.');
-  const google = env.cn.children[1].children.find((row) => row.attrs && row.attrs['data-id'] === 'google');
-  assert.ok(google, 'combined Google row is drawn');
-  const blob = JSON.stringify(google);
+  const email = env.cn.children[1].children.find((row) => row.attrs && row.attrs['data-id'] === 'email-connector');
+  const calendar = env.cn.children[1].children.find((row) => row.attrs && row.attrs['data-id'] === 'calendar-connector');
+  assert.ok(email, 'Email Connector row is drawn');
+  assert.ok(calendar, 'Calendar Connector row is drawn');
+  const blob = JSON.stringify(email) + JSON.stringify(calendar);
   assert.match(blob, /Connected/);
   assert.doesNotMatch(blob, /Needs Reconnecting/);
 });

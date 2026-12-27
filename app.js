@@ -151,6 +151,7 @@
     var p = (location.hash || '#/').replace(/^#/, '');
     if (!p || p === '/') return '/';
     if (p.charAt(0) !== '/') p = '/' + p;
+    p = p.split('?')[0];
     return p.replace(/\/+$/, '') || '/';
   }
   function isCalculatorsHome() {
@@ -454,11 +455,10 @@
       { t: 'CRM', s: 'Our Technology', h: CFG.CRM },
       { t: 'Open House Dashboard', s: 'Our Technology', h: CFG.OPENHOUSE },
       { t: 'Branding & Media', s: 'Logos, Colors, And Videos', h: '#/branding-media' },
-      { t: 'Compliance', s: 'Contracts, Disclosures & Addenda', h: '#/compliance' },
-      { t: 'Transaction Checklists', s: 'Required Documents For Every File Type', h: '#/compliance/transaction-checklists' },
-      { t: 'C.A.R. Legal Hotline', s: 'Member Legal Services (213) 739-8282', h: '#/compliance/c-a-r-legal-hotline' },
-      { t: 'Office Documents', s: 'CDA, Invoice And Brokerage Forms', h: '#/compliance/office-documents' },
       { t: 'Office Policies', s: 'Policies & Procedures Manual', h: '#/compliance/office-policies' },
+    ];
+    if (isBrokerAdmin()) items.push({ t: 'Brokerage Admin', s: 'Onboarding, Offboarding, User Records', h: '#/admin' });
+    items.push(
       { t: 'Office Listings', s: 'Current ENESMA Listings', h: '#/listings' },
       { t: 'Office Hubs', s: 'Reserve A Desk Or The Conference Room', h: '#/office-hubs' },
       { t: 'Shop', s: 'Agent Gear, Apparel And Signs', h: CFG.SHOP || 'https://shop.enesmarealty.com' },
@@ -471,13 +471,13 @@
       { t: 'Refer an Agent', s: 'Referral Addendum And Incentives', h: '#/refer' },
       { t: 'Agents', s: 'ENESMA Realty Agents', h: '#/agents' },
       { t: 'Preferred Partners', s: 'Escrow, Lenders, Inspectors And More', h: '#/preferred-partners' }
-    ];
+    );
     ((window.HubRoster && HubRoster.agents()) || []).forEach(function (a) {
       items.push({ t: a.name, s: a.title + (a.dre ? ' · DRE# ' + a.dre : ''), h: '#/agents/' + a.slug });
     });
     (C.partners || []).forEach(function (p) { items.push({ t: p.title, s: p.sub, h: p.href }); });
     (C.tech || []).forEach(function (p) { items.push({ t: p.title, s: p.sub, h: p.href }); });
-    (C.checklists || []).forEach(function (p) { items.push({ t: p.title, s: 'Transaction checklist', h: '#/compliance/transaction-checklists' }); });
+    (C.checklists || []).forEach(function (p) { items.push({ t: p.title, s: 'Transaction Checklist', h: CFG.TC }); });
     return items;
   }
   function searchOverlay() {
@@ -769,14 +769,11 @@
       '</section></div></div>';
   }
   function pageAdmin() {
-    if (!isBrokerAdmin()) return page404();
-    return '<div class="brand-page"><div class="wrap"><h1>Admin</h1>' +
-      '<div class="admin-grid">' +
-        '<a class="tech-tile" href="#/agents"><span class="tech-name">Agents</span></a>' +
-        '<a class="tech-tile" href="#/compliance"><span class="tech-name">Compliance</span></a>' +
-        '<a class="tech-tile" href="#/compliance/office-policies"><span class="tech-name">Office Policies</span></a>' +
-        '<a class="tech-tile" href="#/listings"><span class="tech-name">Office Listings</span></a>' +
-      '</div></div></div>';
+    if (S.user && !isBrokerAdmin()) {
+      setTimeout(function () { if (location.hash !== '#/') location.hash = '#/'; }, 0);
+      return pageHome();
+    }
+    return '<div class="admin-page"><div class="wrap" id="adminMount"></div></div>';
   }
   function pageMarketing() {
     var colors = (C.colors || []).map(function (c) {
@@ -1446,7 +1443,7 @@
   function pageFor(p) {
     if (p === '/') return pageHome();
     if (p === '/branding-media') return pageBrandingMedia();
-    if (p === '/admin') return pageAdmin();
+    if (p === '/admin' || p.indexOf('/admin/') === 0) return pageAdmin();
     if (p === '/compliance') return pageCompliance();
     if (p === '/compliance/transaction-checklists' || p === '/compliance/checklists') return pageChecklists();
     if (p === '/compliance/c-a-r-legal-hotline' || p === '/compliance/legal-hotline') return pageLegal();
@@ -1472,7 +1469,11 @@
     var map = {
       '/': 'AGENT HUB',
       '/branding-media': 'Branding & Media',
-      '/admin': 'Admin',
+      '/admin': 'Brokerage Admin',
+      '/admin/onboarding': 'Onboarding',
+      '/admin/offboarding': 'Offboarding',
+      '/admin/records': 'User Records',
+      '/admin/ebooks': 'Brokerage E-Books',
       '/compliance': 'COMPLIANCE',
       '/compliance/transaction-checklists': 'Transaction Checklists',
       '/compliance/c-a-r-legal-hotline': 'C.A.R. Legal Hotline',
@@ -1495,6 +1496,7 @@
       '/preferred-partners': 'PREFERRED PARTNERS'
     };
     var current = path();
+    if (current.indexOf('/admin/') === 0) return 'Brokerage Admin';
     if (current.indexOf('/agents/') === 0 && window.HubRoster) {
       var person = HubRoster.bySlug(current.slice('/agents/'.length));
       if (person) return person.name;
@@ -2228,6 +2230,7 @@
     bindHolidayTiles();
     bindHomeSearch();
     bindBrandPage();
+    if ((path() === '/admin' || path().indexOf('/admin/') === 0) && window.HubAdmin) HubAdmin.mount(qs('#adminMount'));
     loadAttention();
     bindW9();
     bindFile();
@@ -2395,7 +2398,9 @@
       btn.innerHTML = profilePhotoHtml();
     }
     var drop = qs('#profileDrop');
-    if (drop && isBrokerAdmin() && !qs('#adminBtn')) {
+    var existing = qs('#adminBtn');
+    if (drop && !isBrokerAdmin() && existing) existing.remove();
+    if (drop && isBrokerAdmin() && !existing) {
       var admin = document.createElement('a');
       admin.role = 'menuitem';
       admin.className = 'profile-admin';
@@ -2534,6 +2539,7 @@
         cachedName = '';
         maybeWriteCache();
         paintUser();
+        if ((path() === '/admin' || path().indexOf('/admin/') === 0) && view === 'app') renderApp();
       }).catch(function (err) {
         if (!S.token || (err && err.code === 'AUTH')) {
           wipePrivateMemory();
@@ -2557,8 +2563,20 @@
       return;
     }
     var p = path();
-    if (p === '/marketing-templates' || p === '/marketing-templates/holidays') {
+    if (p === '/marketing' || p === '/marketing-templates' || p === '/marketing-templates/holidays') {
       location.hash = '#/branding-media';
+      return;
+    }
+    if (p === '/technology') {
+      location.hash = '#/';
+      return;
+    }
+    if (p === '/compliance' || (p.indexOf('/compliance/') === 0 && p !== '/compliance/office-policies')) {
+      location.hash = '#/';
+      return;
+    }
+    if ((p === '/admin' || p.indexOf('/admin/') === 0) && S.user && !isBrokerAdmin()) {
+      location.hash = '#/';
       return;
     }
     renderApp();

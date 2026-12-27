@@ -10,13 +10,17 @@ assert(/\['profile', 'Profile'\], \['password', 'Password'\], \['email', 'Login 
 // scripts load in order: connections.js before the Grok Bot row before profile.js; css linked
 const i = s => html.indexOf(s); assert(i('connections.js') > 0 && i('connections.js') < i('connections-grokbot.js') && i('connections-grokbot.js') < i('profile.js') && i('connections.css') > 0);
 assert(/open\(startTab\)/.test(profile) && /open=connections/.test(conn));
-// data-driven registry with all six rows
-['google', 'chrome-extension', 'crm-mailbox', 'calendar-feed', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id));
-assert(conn.includes("name: 'Google (Email & Calendar)'"));
-assert(!conn.includes("name: 'Email (Google)'") && !conn.includes("name: 'Calendar (Google)'"));
-assert(/order = \['grokbot', 'chrome-extension', 'google'/.test(conn));
+// data-driven registry with five visible rows
+['email-connector', 'chrome-extension', 'calendar-connector', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id));
+assert(conn.includes("name: 'Email Connector'") && conn.includes("name: 'Calendar Connector'"));
+assert(!conn.includes("name: 'Google (Email & Calendar)'") && !conn.includes("name: 'CRM Mailbox'") && !conn.includes("name: 'Calendar Feed'"));
+assert(/order = \['grokbot', 'chrome-extension', 'email-connector', 'calendar-connector', 'twilio'\]/.test(conn));
+assert(conn.includes('Google (Gmail)') && conn.includes('Yahoo') && conn.includes('iCloud') && conn.includes('Outlook / Hotmail / MSN'));
+assert(conn.includes('Google Calendar') && conn.includes('Apple Calendar (iCloud)') && conn.includes("label: 'Outlook'"));
 assert(/label: t\.connected \? 'Edit' : 'Connect'/.test(conn) && /toggle: 'twilio'/.test(conn));
-assert(conn.includes("name: 'Chrome Extension'") && conn.includes("Add to Chrome") && conn.includes('ADD_EXTENSION'));
+assert(conn.includes("name: 'Chrome Extension'") && conn.includes("Add To Chrome") && conn.includes('ADD_EXTENSION'));
+assert(conn.includes('connMailboxSave') && conn.includes('connMailboxTest') && conn.includes('connMailboxDisconnect') && conn.includes('gmailStart'));
+assert(conn.includes('connFeedSet') && conn.includes('Copy Link') && conn.includes('Turn On') && conn.includes('Turn Off'));
 assert(gb.includes("id: 'grokbot'") && gb.includes("name: 'Grok Bot Connector'"));
 assert(/register\(c\)/.test(conn) && /HubConnections = \{[^}]*register/.test(conn));
 // no secrets stored in the browser, no inline HTML from data, no eval
@@ -51,11 +55,12 @@ assert(!/enesma7@gmail\.com/.test(conn + gb + css));
 // each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
 assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
 assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.test(conn) && /Send Test Text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
-assert(html.includes('connections.js?v=8'), 'index.html cache-busts connections.js');
-assert(/<script src="connections\.js\?v=8"><\/script>/.test(html), 'connections.js loads with the page');
+assert(html.includes('connections.js?v=10'), 'index.html cache-busts connections.js');
+assert(/<script src="connections\.js\?v=10"><\/script>/.test(html), 'connections.js loads with the page');
 assert(/<script src="connections-grokbot\.js\?v=5"><\/script>/.test(html), 'Grok Bot connector loads with the page');
 assert(!/dataset\.always/.test(gb), 'Grok Bot Connector does not stay expanded inline');
 assert(/cn-modal/.test(conn) && /cn-modal/.test(css), 'connector details open in a pop-up modal');
+assert(/cn-picks/.test(css) && /cn-pick/.test(conn), 'provider picks live in the unified connector modals');
 assert(!/list\.appendChild\(el\('div', \{ class: 'cn-panel' \}/.test(conn), 'connector panels do not expand inline under the row');
 assert(/<script src="profile\.js\?v=7"><\/script>/.test(html), 'profile.js loads with the page');
 console.log('connections static tests ok');
