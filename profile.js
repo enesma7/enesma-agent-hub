@@ -138,18 +138,10 @@
       return el('div', null, [el('p', { class: 'pf-h', text: 'Current login: ' + (p.email || '') + '. Nothing changes until you enter the code we send to the new address.' }), field('New login email', em), field('Current password', pw), el('div', { class: 'pf-acts' }, [send]), step2, m]);
     }
   }
-  d.addEventListener('click', function (e) {
-    var chip = e.target && e.target.closest && e.target.closest('.user-chip');
-    if (chip && Auth.S && Auth.S.token) { e.preventDefault(); open(); }
-  });
-  d.addEventListener('keydown', function (e) {
-    var chip = e.target && e.target.closest && e.target.closest('.user-chip');
-    if (chip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); }
-  });
-  // Make the chip look and act like a button without touching app.js.
+  // The header photo opens the account menu in app.js. Keep data-pf so Connections can find the signed-in chip.
   function armChip() {
     var c = d.querySelector('.user-chip:not([data-pf])');
-    if (c) { c.setAttribute('data-pf', '1'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('title', 'My Profile'); }
+    if (c) { c.setAttribute('data-pf', '1'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); }
   }
   new MutationObserver(armChip).observe(d.documentElement, { childList: true, subtree: true });
   armChip();

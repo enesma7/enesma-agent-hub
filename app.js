@@ -253,13 +253,43 @@
       p.indexOf('/calculators') === 0 || p === '/refer' || p === '/preferred-partners' ||
       p === '/marketing-templates' || p.indexOf('/marketing-templates') === 0;
   }
+  function userPhotoSrc() {
+    var u = S.user || {};
+    var direct = u.photoUrl || u.photo || '';
+    if (direct) return direct;
+    var email = String(u.email || '').toLowerCase();
+    var list = (window.HubRoster && HubRoster.agents && HubRoster.agents()) || [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i] || {};
+      if (email && String(a.email || '').toLowerCase() === email) return a.photoUrl || a.fallbackPhoto || '';
+    }
+    return '';
+  }
+  function profilePhotoHtml() {
+    var src = userPhotoSrc();
+    var name = userName();
+    if (src) return '<img src="' + h(src) + '" alt="">';
+    return '<span class="profile-initials">' + h(rosterInitials(name)) + '</span>';
+  }
+  function profileMenuHtml() {
+    return '<div class="profile-menu" id="profileMenu">' +
+      '<button class="user-chip profile-photo" id="profileBtn" type="button" data-pf="1" aria-haspopup="true" aria-expanded="false" aria-label="Account Menu" title="' + h(userName()) + '">' +
+        profilePhotoHtml() +
+      '</button>' +
+      '<div class="profile-drop" id="profileDrop" role="menu">' +
+        '<button type="button" role="menuitem" id="myProfile">Profile</button>' +
+        '<button type="button" role="menuitem" id="myConnections">Connections</button>' +
+        (isBrokerAdmin() ? '<a role="menuitem" class="profile-admin" id="adminBtn" href="#/admin">Admin</a>' : '') +
+        '<button type="button" role="menuitem" id="signOut">Sign Out</button>' +
+      '</div></div>';
+  }
   function headerHtml() {
     var p = path();
     function on(prefix) { return p === prefix || (prefix !== '/' && p.indexOf(prefix) === 0) ? ' on' : ''; }
     var resOn = resourcesOn(p) ? ' on' : '';
     return '<header class="top" id="top">' +
       '<a class="brand" href="#/"><img src="assets/logo-white.png" alt="ENESMA Realty"><span class="hub-label">AGENT HUB</span></a>' +
-      (isBrokerAdmin() ? '<a class="admin-pill admin-pill-bar" href="#/admin">Admin</a>' : '') +
+      profileMenuHtml() +
       '<button class="menu-btn icon-btn" id="menuBtn" aria-label="Menu"><span></span><span></span><span></span></button>' +
       '<nav class="nav" id="nav">' +
         '<div class="nav-center">' +
@@ -279,13 +309,6 @@
             '</div>' +
           '</div>' +
           '<a href="#/agents" class="' + on('/agents') + '">Agents</a>' +
-        '</div>' +
-        '<div class="nav-tools">' +
-          '<button class="signout" id="myConnections" type="button">Connections</button>' +
-          '<button class="signout" id="myProfile" type="button">Profile</button>' +
-          '<span class="user-chip">' + h(userName()) + '</span>' +
-          (isBrokerAdmin() ? '<a class="admin-pill" id="adminBtn" href="#/admin">Admin</a>' : '') +
-          '<button class="signout" id="signOut" type="button">Sign Out</button>' +
         '</div>' +
       '</nav></header>';
   }
@@ -500,11 +523,11 @@
   var attentionItems = [];
   function ourTechnology() {
     return [
-      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center.png' },
-      { title: 'E Sign', href: CFG.ESIGN, img: 'assets/tech/esign-mark.png' },
-      { title: 'E Books', href: CFG.EBOOKS || CFG.MYBOOKS, img: 'assets/tech/ebooks.svg' },
-      { title: 'CRM', href: CFG.CRM, img: 'assets/tech/crm.svg' },
-      { title: 'Open House Dashboard', href: CFG.OPENHOUSE, img: 'assets/tech/openhouse-logo.svg' }
+      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center-logo.svg' },
+      { title: 'CRM', href: CFG.CRM, img: 'assets/tech/crm-logo.svg' },
+      { title: 'E Sign', href: CFG.ESIGN, img: 'assets/tech/esign-logo.svg' },
+      { title: 'E Books', href: CFG.EBOOKS || CFG.MYBOOKS, img: 'assets/tech/ebooks-logo.svg' },
+      { title: 'Open House Dashboard', href: CFG.OPENHOUSE, img: 'assets/tech/openhouse-tile.svg' }
     ];
   }
   function brokerageHub() {
@@ -521,9 +544,8 @@
     ];
   }
   function techCard(t) {
-    return '<a class="tech-tile" href="' + h(t.href) + '" target="_blank" rel="noopener">' +
-      '<span class="tech-logo"><img src="' + h(t.img) + '" alt=""></span>' +
-      '<span class="tech-name">' + h(t.title) + '</span></a>';
+    return '<a class="tech-tile" href="' + h(t.href) + '" target="_blank" rel="noopener" aria-label="' + h(t.title) + '" title="' + h(t.title) + '">' +
+      '<span class="tech-logo"><img src="' + h(t.img) + '" alt=""></span></a>';
   }
   function hubTile(t) {
     var ext = t.ext || /^https?:/i.test(t.href);
@@ -553,8 +575,8 @@
     return '<div class="home-v2"><div class="wrap">' +
       homeSearchHtml() +
       '<div id="attentionMount">' + attentionHtml() + '</div>' +
-      '<section class="home-block"><h2>Our Technology</h2><div class="tech-grid-v2">' + ourTechnology().map(techCard).join('') + '</div></section>' +
-      '<section class="home-block"><h2>Brokerage Hub</h2><div class="hub-grid">' + brokerageHub().map(hubTile).join('') + '</div></section>' +
+      '<section class="home-block"><div class="tech-grid-v2">' + ourTechnology().map(techCard).join('') + '</div></section>' +
+      '<section class="home-block"><h2>Resources</h2><div class="hub-grid">' + brokerageHub().map(hubTile).join('') + '</div></section>' +
       (events ? '<section class="home-block"><h2>Upcoming Events</h2><div id="hubEvents">' + events + '</div></section>' : '<div id="hubEvents" hidden></div>') +
       '</div></div>';
   }
@@ -699,8 +721,7 @@
     ].map(function (l) {
       return '<figure class="brand-logo ' + l.tone + '">' +
         '<img src="' + h(l.src) + '" alt="' + h(l.name) + '">' +
-        '<a class="brand-dl" href="' + h(l.src) + '" download="' + h(l.file) + '">Download PNG</a>' +
-        (l.svg ? '<a class="brand-dl ghost" href="' + h(l.svg) + '" download="ENESMA-Logo-Gold.svg">Download SVG</a>' : '') +
+        '<a class="brand-dl" href="' + h(l.src) + '" download="' + h(l.file) + '">Download</a>' +
         '</figure>';
     }).join('');
     var colors = [
@@ -1764,27 +1785,29 @@
       Auth.signOut();
       renderLogin();
     };
-    // The name chip is a My Profile control for every signed-in role, even when profile.js arrives late.
+    function closeProfileMenu() {
+      var menu = qs('#profileMenu');
+      var btn = qs('#profileBtn');
+      if (menu) menu.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
     function openOwnProfile(tab) {
+      closeProfileMenu();
       if (top) top.classList.remove('nav-open');
       if (window.HubProfile && typeof HubProfile.open === 'function') HubProfile.open(tab);
     }
-    var chip = qs('.user-chip');
-    if (chip) {
-      chip.setAttribute('data-pf', '1');
-      chip.setAttribute('role', 'button');
-      chip.setAttribute('tabindex', '0');
-      chip.setAttribute('title', 'My Profile');
-      chip.onclick = function (e) {
+    var profileBtn = qs('#profileBtn');
+    if (profileBtn) {
+      profileBtn.onclick = function (e) {
         e.preventDefault();
         e.stopPropagation();
-        openOwnProfile();
-      };
-      chip.onkeydown = function (e) {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        e.stopPropagation();
-        openOwnProfile();
+        var menu = qs('#profileMenu');
+        var open = menu && !menu.classList.contains('open');
+        closeProfileMenu();
+        if (open && menu) {
+          menu.classList.add('open');
+          profileBtn.setAttribute('aria-expanded', 'true');
+        }
       };
     }
     if (qs('#myProfile')) qs('#myProfile').onclick = function (e) {
@@ -1795,6 +1818,7 @@
       e.preventDefault();
       openOwnProfile('connections');
     };
+    if (qs('#adminBtn')) qs('#adminBtn').addEventListener('click', closeProfileMenu);
     if (qs('#tabProfile')) qs('#tabProfile').onclick = function (e) {
       e.preventDefault();
       openOwnProfile();
@@ -2242,7 +2266,7 @@
     return ensureRoster().then(function () {
       if (!window.HubRoster) return;
       if (HubRoster.state.status === 'ready') { fillAgentMenu(); return; }
-      return HubRoster.load().then(function () { fillAgentMenu(); }).catch(function () {});
+      return HubRoster.load().then(function () { fillAgentMenu(); paintUser(); }).catch(function () {});
     });
   }
   function perfMark(name) {
@@ -2365,31 +2389,22 @@
     markTiles();
   }
   function paintUser() {
-    var chip = qs('.user-chip');
-    if (chip) {
-      var name = userName();
-      if (chip.textContent !== name) chip.textContent = name;
+    var btn = qs('#profileBtn');
+    if (btn) {
+      btn.title = userName();
+      btn.innerHTML = profilePhotoHtml();
     }
-    var tools = qs('.nav-tools');
-    if (tools && isBrokerAdmin() && !qs('#adminBtn')) {
-      var pill = document.createElement('a');
-      pill.className = 'admin-pill';
-      pill.id = 'adminBtn';
-      pill.href = '#/admin';
-      pill.textContent = 'Admin';
+    var drop = qs('#profileDrop');
+    if (drop && isBrokerAdmin() && !qs('#adminBtn')) {
+      var admin = document.createElement('a');
+      admin.role = 'menuitem';
+      admin.className = 'profile-admin';
+      admin.id = 'adminBtn';
+      admin.href = '#/admin';
+      admin.textContent = 'Admin';
       var out = qs('#signOut');
-      if (out) tools.insertBefore(pill, out);
-      else tools.appendChild(pill);
-    }
-    var top = qs('#top');
-    if (top && isBrokerAdmin() && !qs('.admin-pill-bar')) {
-      var bar = document.createElement('a');
-      bar.className = 'admin-pill admin-pill-bar';
-      bar.href = '#/admin';
-      bar.textContent = 'Admin';
-      var menu = qs('#menuBtn');
-      if (menu) top.insertBefore(bar, menu);
-      else top.appendChild(bar);
+      if (out) drop.insertBefore(admin, out);
+      else drop.appendChild(admin);
     }
   }
   function paintAfterPrivate() {
@@ -2557,6 +2572,22 @@
   });
   window.addEventListener('hashchange', syncHomeScreen);
 
+  document.addEventListener('click', function (e) {
+    var menu = qs('#profileMenu');
+    if (!menu || !menu.classList.contains('open')) return;
+    if (menu.contains(e.target)) return;
+    menu.classList.remove('open');
+    var btn = qs('#profileBtn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var menu = qs('#profileMenu');
+    if (!menu || !menu.classList.contains('open')) return;
+    menu.classList.remove('open');
+    var btn = qs('#profileBtn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
   function boot() {
     perfMark('hub:boot');
     syncHomeScreen();

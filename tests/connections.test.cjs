@@ -11,7 +11,11 @@ assert(/\['profile', 'Profile'\], \['password', 'Password'\], \['email', 'Login 
 const i = s => html.indexOf(s); assert(i('connections.js') > 0 && i('connections.js') < i('connections-grokbot.js') && i('connections-grokbot.js') < i('profile.js') && i('connections.css') > 0);
 assert(/open\(startTab\)/.test(profile) && /open=connections/.test(conn));
 // data-driven registry with all six rows
-['google-email', 'google-calendar', 'chrome-extension', 'crm-mailbox', 'calendar-feed', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id));
+['google', 'chrome-extension', 'crm-mailbox', 'calendar-feed', 'twilio'].forEach(id => assert(conn.includes("id: '" + id + "'"), id));
+assert(conn.includes("name: 'Google (Email & Calendar)'"));
+assert(!conn.includes("name: 'Email (Google)'") && !conn.includes("name: 'Calendar (Google)'"));
+assert(/order = \['grokbot', 'chrome-extension', 'google'/.test(conn));
+assert(/label: t\.connected \? 'Edit' : 'Connect'/.test(conn) && /toggle: 'twilio'/.test(conn));
 assert(conn.includes("name: 'Chrome Extension'") && conn.includes("Add to Chrome") && conn.includes('ADD_EXTENSION'));
 assert(gb.includes("id: 'grokbot'") && gb.includes("name: 'Grok Bot Connector'"));
 assert(/register\(c\)/.test(conn) && /HubConnections = \{[^}]*register/.test(conn));
@@ -47,10 +51,10 @@ assert(!/enesma7@gmail\.com/.test(conn + gb + css));
 // each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
 assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
 assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.test(conn) && /Send Test Text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
-assert(html.includes('connections.js?v=6'), 'index.html cache-busts connections.js');
-assert(/<script src="connections\.js\?v=6"><\/script>/.test(html), 'connections.js loads with the page');
+assert(html.includes('connections.js?v=7'), 'index.html cache-busts connections.js');
+assert(/<script src="connections\.js\?v=7"><\/script>/.test(html), 'connections.js loads with the page');
 assert(/<script src="connections-grokbot\.js\?v=4"><\/script>/.test(html), 'Grok Bot connector loads with the page');
-assert(/<script src="profile\.js\?v=6"><\/script>/.test(html), 'profile.js loads with the page');
+assert(/<script src="profile\.js\?v=7"><\/script>/.test(html), 'profile.js loads with the page');
 console.log('connections static tests ok');
 const google = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'google-return.test.cjs')], { stdio: 'inherit' });
 if (google.status !== 0) process.exit(google.status || 1);

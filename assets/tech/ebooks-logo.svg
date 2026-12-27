@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640" role="img" aria-label="E Books">
+  <title>E Books</title>
+  <defs>
+    <linearGradient id="gold" x1="80" y1="70" x2="560" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EAD59E"/>
+      <stop offset="1" stop-color="#D5BE87"/>
+    </linearGradient>
+  </defs>
+  <path d="M118 92h150c34 0 52 18 52 52v214c0-34-18-52-52-52H118V92z" fill="none" stroke="url(#gold)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M522 92H372c-34 0-52 18-52 52v214c0-34 18-52 52-52h150V92z" fill="none" stroke="url(#gold)" stroke-width="16" stroke-linejoin="round"/>
+  <text x="320" y="500" text-anchor="middle" fill="url(#gold)" font-family="Michroma, Arial, sans-serif" font-size="64" letter-spacing="10">E BOOKS</text>
+</svg>

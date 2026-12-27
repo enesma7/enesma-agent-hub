@@ -1,6 +1,4 @@
-.user-chip[data-pf]{cursor:pointer;border:1px solid rgba(234,213,158,.45);border-radius:999px;padding:4px 10px;opacity:1}
-.user-chip[data-pf]:hover,.user-chip[data-pf]:focus{background:rgba(234,213,158,.12);outline:none}
-.user-chip[data-pf]:after{content:" ▾";color:#EAD59E}
+.user-chip[data-pf]{cursor:pointer}
 .pf-modal{position:fixed;inset:0;z-index:200;background:rgba(0,0,7,.62);display:grid;place-items:start center;overflow:auto;padding:5vh 14px}
 .pf-box{position:relative;width:100%;max-width:640px;background:#FBFBFB;color:#000007;border-radius:14px;padding:26px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4);border-top:5px solid #D5BE87}
 .pf-box h2{margin:0 0 12px;font-size:22px}.pf-box h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:16px 0 6px;color:rgba(0,0,7,.6)}
