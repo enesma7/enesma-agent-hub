@@ -33,7 +33,7 @@
     status: function (s) {
       var k = GC(s).key || {};
       if (k.hasKey && k.used) return { connected: true, detail: 'Last Used ' + ago(k.lastUsedAt) };
-      if (k.hasKey) return { connected: false, detail: k.prefix ? ('API Key ' + k.prefix) : 'API Key Created' };
+      if (k.hasKey) return { connected: true, detail: k.prefix ? ('API Key ' + k.prefix) : 'API Key Created' };
       return { connected: false, detail: '' };
     },
     actions: function (s, ui) {
@@ -74,21 +74,6 @@
           return Auth.api('connGrokSetupLink').then(function (r) {
             ui.busy(b, false);
             if (r.url) w.open(r.url, '_blank', 'noopener');
-          }).catch(function (e) { ui.busy(b, false); ui.err(e.message); });
-        }
-      });
-      if (k.hasKey || (GC(s).webhook || {}).configured) a.push({
-        label: 'Disconnect',
-        kind: 'plain',
-        confirm: 'Disconnect Grok Bot? The key and webhook are revoked now and your Grok Bot loses access.',
-        run: function (b) {
-          ui.busy(b, true);
-          return Auth.api('connGrokDisconnect').then(function (r) {
-            shown.key = ''; shown.secret = '';
-            s.cn.grok = r.grok;
-            S2(s, r.grokConnector);
-            ui.refresh();
-            ui.ok('Grok Bot Disconnected.');
           }).catch(function (e) { ui.busy(b, false); ui.err(e.message); });
         }
       });

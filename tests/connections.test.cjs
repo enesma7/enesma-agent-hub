@@ -23,7 +23,9 @@ assert(/register\(c\)/.test(conn) && /HubConnections = \{[^}]*register/.test(con
 assert(/sessionStorage\.setItem\('hub_gconn'/.test(conn) && !/sessionStorage\.setItem\([^)]*key/i.test(gb), 'only a harmless flag is kept in sessionStorage; the API key is memory only');
 // phase 2 Grok Bot connector: generate, copy setup fields, revoke / regenerate, optional webhook
 assert(/Generate Grok Bot Key/.test(gb) && /Regenerate Key/.test(gb) && /Revoke Key/.test(gb));
-assert(/connGrokKeyCreate/.test(gb) && /connGrokKeyRevoke/.test(gb) && /connGrokDisconnect/.test(gb));
+assert(/connGrokKeyCreate/.test(gb) && /connGrokKeyRevoke/.test(gb));
+assert(/if \(k\.hasKey\) return \{ connected: true/.test(gb), 'an active Grok Bot API key marks the row Connected');
+assert(!/label: 'Disconnect'/.test(gb), 'Grok Bot row uses Revoke Key instead of a duplicate Disconnect');
 assert(/connWebhookSave/.test(gb) && /connWebhookRemove/.test(gb) && /connWebhookTest/.test(gb));
 ['API Key', 'Server URL', 'Header Name', 'Header Value', 'Webhook URL', 'Connector Setup', 'Grok Bot Connector'].forEach(label => assert(gb.includes(label), label));
 assert(/Authorization/.test(gb) && /Bearer /.test(gb) && /Remote HTTPS/.test(gb) && /ENESMA Hub/.test(gb));
@@ -46,7 +48,7 @@ assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign
 assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.test(conn) && /Send Test Text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
 assert(html.includes('connections.js?v=5'), 'index.html cache-busts connections.js');
 assert(/<script src="connections\.js\?v=5"><\/script>/.test(html), 'connections.js loads with the page');
-assert(/<script src="connections-grokbot\.js\?v=3"><\/script>/.test(html), 'Grok Bot connector loads with the page');
+assert(/<script src="connections-grokbot\.js\?v=4"><\/script>/.test(html), 'Grok Bot connector loads with the page');
 assert(/<script src="profile\.js\?v=5"><\/script>/.test(html), 'profile.js loads with the page');
 console.log('connections static tests ok');
 const google = require('child_process').spawnSync(process.execPath, ['--test', path.join(__dirname, 'google-return.test.cjs')], { stdio: 'inherit' });

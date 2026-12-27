@@ -9,7 +9,7 @@ var SHELL = [
   "/roster-public.js?v=6",
   "/roster.js?v=5",
   "/connections.js?v=5",
-  "/connections-grokbot.js?v=3",
+  "/connections-grokbot.js?v=4",
   "/profile.js?v=5",
   "/badges.js?v=3"
 ];
