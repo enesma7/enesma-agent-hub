@@ -1,10 +1,10 @@
 /* ENESMA Agent Hub · Broker Hub (Admin / Broker only).
- * Onboarding, Offboarding, User Records, Brokerage E-Books, and In-House Escrows live here.
+ * Onboarding, Offboarding, User Records, Brokerage E-Books, In-House Escrows, and In-House Lenders live here.
  * E-Sign action "ob" proxies Transaction Center onboarding. User Records use E-Sign "agentRecords".
  * Overview metrics use Transaction Center dashboard / listUsers / publicAgents and E-Books ebLoad. */
 (function (w, d) {
   'use strict';
-  var Auth = w.HubAuth, CFG = w.HUB || {}, IH = w.HubInhouse;
+  var Auth = w.HubAuth, CFG = w.HUB || {}, IH = w.HubInhouse, IL = w.HubInhouseLender;
   if (!Auth) return;
   var esTok = '';
   var STATUS = { invited: 'Invited', intake: 'Intake Submitted', packet_sent: 'Out For Signature', signed: 'Signed · DRE Pending', active: 'Active', offboarding: 'Offboarding', terminated: 'Offboarded', canceled: 'Canceled' };
@@ -64,6 +64,9 @@
   function inhouseSummary(state) {
     var txns = (state && state.inhouse) || [];
     return IH ? IH.summarize(txns) : { rows: [], count: 0, volume: 0, commission: 0, inEscrow: 0, closed: 0, months: [] };
+  }
+  function lenderSummary(txns, lenderId) {
+    return IL ? IL.summarize(txns || [], lenderId) : { rows: [], count: 0, volume: 0, commission: 0, inEscrow: 0, closed: 0, months: [], lenders: [] };
   }
   function dualMonthChart(months) {
     if (!months.length) return emptyChart();
@@ -261,14 +264,20 @@
       el('span', { text: 'In-House Escrows' }),
       el('em', { text: state.inhouse ? money(ih.volume) : '—' })
     ]);
-    root.appendChild(el('div', { class: 'admin-kpis admin-kpis-six' }, [
+    var ln = lenderSummary(state.inhouse);
+    var lenderCard = el('button', { type: 'button', class: 'admin-kpi admin-kpi-link', onclick: function () { location.hash = '#/broker-hub/lenders'; } }, [
+      el('b', { text: state.inhouse ? String(ln.count) : '—' }),
+      el('span', { text: 'In-House Lenders' }),
+      el('em', { text: state.inhouse ? money(ln.volume) : '—' })
+    ]);
+    root.appendChild(el('div', { class: 'admin-kpis' }, [
       kpi('Active Agents', state.agents),
       kpi('Active Transactions', state.txns),
       kpi('Pending Reviews', state.reviews),
       kpi('Onboarding', state.onboarding),
-      kpi('Offboarding', state.offboarding),
-      card
+      kpi('Offboarding', state.offboarding)
     ]));
+    root.appendChild(el('div', { class: 'admin-kpis admin-kpis-two' }, [card, lenderCard]));
     var charts = el('div', { class: 'admin-charts' });
     var counts = (state.dash && state.dash.counts) || null;
     var statusRows = [];
@@ -465,6 +474,7 @@
     if (p === '/admin/records') return { tab: 'records' };
     if (p === '/admin/ebooks') return { tab: 'ebooks' };
     if (p === '/admin/inhouse') return { tab: 'inhouse' };
+    if (p === '/admin/lenders') return { tab: 'lenders' };
     return { tab: 'overview' };
   }
 
@@ -483,7 +493,8 @@
       ['offboarding', 'Offboarding', '#/broker-hub/offboarding'],
       ['records', 'User Records', '#/broker-hub/records'],
       ['ebooks', 'Brokerage E-Books', '#/broker-hub/ebooks'],
-      ['inhouse', 'In-House Escrows', '#/broker-hub/inhouse']
+      ['inhouse', 'In-House Escrows', '#/broker-hub/inhouse'],
+      ['lenders', 'In-House Lenders', '#/broker-hub/lenders']
     ].map(function (t) {
       return el('button', { type: 'button', role: 'tab', class: view.tab === t[0] ? 'on' : '', text: t[1], onclick: function () { location.hash = t[2]; } });
     }));
@@ -494,6 +505,7 @@
     if (view.tab === 'records') { renderRecords(body); return; }
     if (view.tab === 'ebooks') { renderBooks(body); return; }
     if (view.tab === 'inhouse') { renderInhouse(body); return; }
+    if (view.tab === 'lenders') { renderLenders(body); return; }
 
     var state = { agents: null, txns: null, reviews: null, onboarding: null, offboarding: null, dash: null, inhouse: null };
     var kpiHost = el('div');
@@ -539,7 +551,9 @@
   function needsHydration(t) {
     if (!t) return false;
     var intake = IH ? IH.parseIntake(t) : (t.intake || {});
-    return !(t.escrowCompany || t.escrowEmail || intake.escrowCompany || intake.escrowEmail);
+    var hasEscrow = !!(t.escrowCompany || t.escrowEmail || intake.escrowCompany || intake.escrowEmail);
+    var hasLender = !!(t.lender || t.loanOfficerName || t.loanOfficer || t.lenderEmail || intake.lender || intake.loanOfficerName || intake.loanOfficer || intake.lenderEmail);
+    return !hasEscrow || !hasLender;
   }
   function hydrateTxns(txns) {
     var list = txns || [];
@@ -561,7 +575,13 @@
     var txns = (dash && dash.transactions) || [];
     return hydrateTxns(txns).then(function (rows) {
       var sum = IH ? IH.summarize(rows) : { count: 0 };
-      if (IH && IH.previewMode(location) && !sum.count) return IH.previewTransactions();
+      var lenders = IL ? IL.summarize(rows) : { count: 0 };
+      if (IH && IH.previewMode(location) && (!sum.count || !lenders.count)) {
+        var extra = [];
+        if (!sum.count && IH.previewTransactions) extra = extra.concat(IH.previewTransactions());
+        if (!lenders.count && IL && IL.previewTransactions) extra = extra.concat(IL.previewTransactions());
+        return rows.concat(extra);
+      }
       return rows;
     });
   }
@@ -609,6 +629,73 @@
           ]);
         });
         host.appendChild(table(['Property', 'Agent', 'Status', 'Escrow #', 'Month', 'Sale Amount', 'Gross Commission'], rows, 'None Yet'));
+      }
+      draw();
+    });
+  }
+
+  function renderLenders(root) {
+    var host = el('div');
+    root.appendChild(host);
+    host.appendChild(el('div', { class: 'admin-empty', text: 'Loading…' }));
+    Auth.api('dashboard', { scope: 'company' }).then(function (d0) {
+      return loadInhouse(d0);
+    }).catch(function () {
+      return loadInhouse(null);
+    }).then(function (txns) {
+      var lenderId = '';
+      var month = '';
+      function draw() {
+        var sum = lenderSummary(txns, lenderId || null);
+        var all = lenderSummary(txns);
+        host.innerHTML = '';
+        host.appendChild(el('div', { class: 'admin-toolbar' }, [el('h2', { text: 'In-House Lenders' })]));
+        host.appendChild(el('div', { class: 'admin-lenders' }, all.lenders.map(function (L) {
+          return el('button', { type: 'button', class: 'admin-lender-card' + (lenderId === L.id ? ' on' : ''), onclick: function () { lenderId = lenderId === L.id ? '' : L.id; month = ''; draw(); } }, [
+            el('h3', { text: L.name }),
+            el('strong', { text: L.company }),
+            el('div', { class: 'admin-lender-stats' }, [
+              el('div', null, [el('b', { text: String(L.count) }), el('span', { text: 'Deal Count' })]),
+              el('div', null, [el('b', { text: money(L.volume) }), el('span', { text: 'Total Volume' })]),
+              el('div', null, [el('b', { text: String(L.inEscrow) }), el('span', { text: 'In Escrow' })]),
+              el('div', null, [el('b', { text: String(L.closed) }), el('span', { text: 'Closed' })]),
+              el('div', null, [el('b', { text: money(L.commission) }), el('span', { text: 'Gross Commission' })])
+            ])
+          ]);
+        })));
+        var pills = [{ id: '', name: 'All Lenders' }].concat((IL && IL.lenders) || []);
+        host.appendChild(el('div', { class: 'admin-seg', role: 'group', 'aria-label': 'Lender' }, pills.map(function (p) {
+          return el('button', { type: 'button', class: lenderId === p.id ? 'on' : '', text: p.name, onclick: function () { lenderId = p.id; month = ''; draw(); } });
+        })));
+        host.appendChild(el('div', { class: 'admin-kpis admin-kpis-five' }, [
+          kpi('In-House Lenders', sum.count),
+          kpi('Total Volume', money(sum.volume)),
+          kpi('In Escrow', sum.inEscrow),
+          kpi('Closed', sum.closed),
+          kpi('Gross Commission', money(sum.commission))
+        ]));
+        var chart = chartCard('Monthly Volume & Count', sum.months.length ? dualMonthChart(sum.months) : emptyChart());
+        chart.insertBefore(el('div', { class: 'admin-legend' }, [
+          el('span', { class: 'admin-legend-gold', text: 'Sale Volume' }),
+          el('span', { class: 'admin-legend-red', text: 'Transaction Count' })
+        ]), chart.querySelector('svg') || chart.firstChild.nextSibling);
+        host.appendChild(el('div', { class: 'admin-charts admin-charts-one' }, [chart]));
+        var months = [{ key: '', label: 'All' }].concat(sum.months.map(function (m) { return { key: m.key, label: m.label }; }));
+        host.appendChild(el('div', { class: 'admin-seg', role: 'group', 'aria-label': 'Month' }, months.map(function (m) {
+          return el('button', { type: 'button', class: month === m.key ? 'on' : '', text: m.label, onclick: function () { month = m.key; draw(); } });
+        })));
+        var rows = sum.rows.filter(function (r) { return !month || r.month === month; }).map(function (r) {
+          return el('tr', null, [
+            el('td', { text: r.property }),
+            el('td', { text: r.agent }),
+            el('td', { text: r.lender }),
+            el('td', { text: r.status }),
+            el('td', { text: r.monthLabel }),
+            el('td', { text: money(r.saleAmount) }),
+            el('td', { text: r.grossCommission == null ? '—' : money(r.grossCommission) })
+          ]);
+        });
+        host.appendChild(table(['Property', 'Agent', 'Lender', 'Status', 'Month', 'Sale Amount', 'Gross Commission'], rows, 'None Yet'));
       }
       draw();
     });

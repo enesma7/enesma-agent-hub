@@ -1484,6 +1484,8 @@
       '/broker-hub/ebooks': 'Brokerage E-Books',
       '/broker-hub/inhouse': 'In-House Escrows',
       '/admin/inhouse': 'In-House Escrows',
+      '/broker-hub/lenders': 'In-House Lenders',
+      '/admin/lenders': 'In-House Lenders',
       '/compliance': 'COMPLIANCE',
       '/compliance/transaction-checklists': 'Transaction Checklists',
       '/compliance/c-a-r-legal-hotline': 'C.A.R. Legal Hotline',

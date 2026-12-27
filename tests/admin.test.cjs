@@ -3,7 +3,8 @@ const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(roo
 const app = rd('app.js'), html = rd('index.html'), admin = rd('admin.js'), css = rd('admin.css');
 
 assert(html.includes('inhouse-escrow.js?v=2') && html.indexOf('inhouse-escrow.js') < html.indexOf('admin.js'), 'inhouse helper loads before admin.js');
-assert(html.includes('admin.js?v=5') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
+assert(html.includes('inhouse-lender.js?v=1') && html.indexOf('inhouse-lender.js') < html.indexOf('admin.js'), 'lender helper loads before admin.js');
+assert(html.includes('admin.js?v=6') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
 assert(app.includes('function isBrokerAdmin()') && app.includes('id="adminBtn"') && app.includes('Broker Hub'));
 assert(app.includes('function isBrokerHubPath(p)') && app.includes("p === '/broker-hub'"));
 assert(app.includes('isBrokerHubPath(p) && S.user && !isBrokerAdmin()'));
@@ -13,8 +14,9 @@ assert(admin.includes('createElementNS') && css.includes('.admin-charts') && adm
 assert(app.includes("location.hash = '#/'"));
 assert(admin.includes("ob('obList')") && admin.includes("ob('obStart'") && admin.includes("ob('obOffboard'") && admin.includes("ob('obGet'"));
 assert(admin.includes("esCall('agentRecords')") && admin.includes("Auth.api('ebLoad')") && admin.includes("Auth.api('dashboard'"));
-assert(admin.includes("text: 'Onboarding'") && admin.includes("text: 'Offboarding'") && admin.includes("text: 'User Records'") && admin.includes("text: 'Brokerage E-Books'") && admin.includes("text: 'In-House Escrows'"));
-assert(admin.includes('Monthly Volume & Count') && admin.includes('Gross Commission') && admin.includes('#/broker-hub/inhouse'));
+assert(admin.includes("text: 'Onboarding'") && admin.includes("text: 'Offboarding'") && admin.includes("text: 'User Records'") && admin.includes("text: 'Brokerage E-Books'") && admin.includes("text: 'In-House Escrows'") && admin.includes("text: 'In-House Lenders'"));
+assert(admin.includes('Monthly Volume & Count') && admin.includes('Gross Commission') && admin.includes('#/broker-hub/inhouse') && admin.includes('#/broker-hub/lenders'));
+assert(admin.includes('All Lenders') && admin.includes('Deal Count') && admin.includes('Eileen Mirabal') === false);
 assert(admin.includes('compactMoney') && admin.includes("String(r.count)"));
 assert(admin.includes('Active Agents') && admin.includes('Active Transactions') && admin.includes('Pending Reviews'));
 assert(!/Loading referral counts|None yet yet/.test(admin));
