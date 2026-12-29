@@ -549,7 +549,7 @@
   function techCard(t) {
     var img = '<img src="' + h(t.img) + '" alt="">';
     var logo = t.phoneImg
-      ? '<picture><source media="(max-width: 880px)" srcset="' + h(t.phoneImg) + '">' + img + '</picture>'
+      ? '<picture><source srcset="' + h(t.phoneImg) + '">' + img + '</picture>'
       : img;
     return '<a class="tech-tile' + (t.phoneImg ? ' tech-tile-tc' : '') + '" href="' + h(t.href) + '" target="_blank" rel="noopener" aria-label="' + h(t.title) + '" title="' + h(t.title) + '">' +
       '<span class="tech-logo">' + logo + '</span></a>';
