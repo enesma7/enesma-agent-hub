@@ -886,6 +886,9 @@ button, input { font: inherit; }
   .attention-badge, .attention-review { grid-column: 2; justify-self: start; }
   .home-search input { font-size: 13px; }
 }
+@media (max-width: 880px) {
+  .tech-tile-tc .tech-logo { padding: 2px 6px; }
+}
 @media (max-width: 520px) {
   .hub-grid, .brand-logos, .brand-colors, .brand-videos, .admin-grid { grid-template-columns: 1fr; }
   .tech-grid-v2 { grid-template-columns: 1fr 1fr; gap: 10px; }
