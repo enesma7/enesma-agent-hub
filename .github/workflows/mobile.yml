@@ -43,7 +43,7 @@ jobs:
           fi
       - name: Policy tests
         working-directory: mobile
-        run: node --test url-policy.test.mjs oauth-return.test.mjs bridge-session.test.mjs
+        run: node --test url-policy.test.mjs oauth-return.test.mjs bridge-session.test.mjs installed-name.test.mjs
       - name: Sync and unit tests
         working-directory: mobile
         run: |
@@ -63,6 +63,9 @@ jobs:
             sleep $((attempt * 20))
           done
           test "$ok" = 1
+          LABEL=$("$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | sed -n "s/^application-label:'\\(.*\\)'/\\1/p")
+          echo "Android application-label: $LABEL"
+          test "$LABEL" = "Agent Hub"
       - name: Release AAB
         working-directory: mobile/android
         env:
@@ -158,6 +161,10 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO \
             build
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -type d -name "App.app" | head -1)
+          NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/Info.plist")
+          echo "iOS CFBundleDisplayName: $NAME"
+          test "$NAME" = "Agent Hub"
       - name: Boot and capture
         working-directory: mobile/ios/App
         run: |

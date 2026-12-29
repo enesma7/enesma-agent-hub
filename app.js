@@ -189,7 +189,7 @@
     }
     insertHeadLink({ rel: 'icon', type: 'image/png', href: 'favicon-32.png' });
     insertHeadLink({ rel: 'apple-touch-icon', href: 'apple-touch-icon.png' });
-    replaceMeta('apple-mobile-web-app-title', 'AGENT HUB');
+    replaceMeta('apple-mobile-web-app-title', 'Agent Hub');
     if (document.title === 'Calculators') {
       if (view === 'login') document.title = 'Sign in · AGENT HUB';
       else if (view === 'otp') document.title = 'Enter code · AGENT HUB';

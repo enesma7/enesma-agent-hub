@@ -1,6 +1,6 @@
 {
   "appId": "com.enesmarealty.agenthub",
-  "appName": "ENESMA Agent Hub",
+  "appName": "Agent Hub",
   "webDir": "www",
   "server": {
     "androidScheme": "https",
