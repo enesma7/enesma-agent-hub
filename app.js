@@ -526,7 +526,7 @@
   var attentionItems = [];
   function ourTechnology() {
     return [
-      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center-logo.svg' },
+      { title: 'Transaction Center', href: CFG.TC, img: 'assets/tech/transaction-center-logo.svg', phoneImg: 'assets/tech/transaction-center-logo-phone.svg' },
       { title: 'CRM', href: CFG.CRM, img: 'assets/tech/crm-logo.svg' },
       { title: 'E Sign', href: CFG.ESIGN, img: 'assets/tech/esign-logo.svg' },
       { title: 'E Books', href: CFG.EBOOKS || CFG.MYBOOKS, img: 'assets/tech/ebooks-logo.svg' },
@@ -547,8 +547,12 @@
     ];
   }
   function techCard(t) {
+    var img = '<img src="' + h(t.img) + '" alt="">';
+    var logo = t.phoneImg
+      ? '<picture><source media="(max-width: 880px)" srcset="' + h(t.phoneImg) + '">' + img + '</picture>'
+      : img;
     return '<a class="tech-tile" href="' + h(t.href) + '" target="_blank" rel="noopener" aria-label="' + h(t.title) + '" title="' + h(t.title) + '">' +
-      '<span class="tech-logo"><img src="' + h(t.img) + '" alt=""></span></a>';
+      '<span class="tech-logo">' + logo + '</span></a>';
   }
   function hubTile(t) {
     var ext = t.ext || /^https?:/i.test(t.href);
