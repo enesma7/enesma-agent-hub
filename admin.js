@@ -177,6 +177,7 @@
       if (!testBox.checked && !String(phone.value || '').trim()) { err.textContent = 'Enter The Mobile Phone.'; err.className = 'admin-msg bad'; return; }
       if (!staff() && !/^\d{8}$/.test(String(dre.value || '').replace(/[\s-]/g, ''))) { err.textContent = 'DRE License # Is 8 Digits.'; err.className = 'admin-msg bad'; return; }
       if (!staff() && !testBox.checked && !verified.checked) { err.textContent = 'Look Up The License And Check Verified.'; err.className = 'admin-msg bad'; return; }
+      if (roles.indexOf('admin') >= 0 && !testBox.checked && !w.confirm('Give ' + (first.value || 'This Person') + ' Admin Access?')) return;
       busy(go, true, 'Starting…');
       var body = { role: roles.indexOf('team_leader') >= 0 ? 'team_leader' : roles.indexOf('agent') >= 0 ? 'agent' : roles[0], roles: roles, firstName: first.value, middleName: middle.value, lastName: last.value, suffix: suffix.value, email: email.value, phone: phone.value, isTest: !!testBox.checked };
       if (!staff()) {
@@ -191,7 +192,11 @@
         body.referralTier = referred.value ? (tier750.checked ? '750' : tier1500.checked ? '1500' : '') : '';
         body.brokerNotes = notes.value;
       }
-      ob('obStart', body).then(function () { closeModal(); onDone(); }).catch(function (e) { busy(go, false); err.textContent = e.message; err.className = 'admin-msg bad'; });
+      ob('obStart', body).then(function (r) {
+        closeModal();
+        if (staff() && r && r.file && r.file.id) { showSendPacket(r.file.id); return; }
+        onDone();
+      }).catch(function (e) { busy(go, false); err.textContent = e.message; err.className = 'admin-msg bad'; });
     };
     openModal('Start Onboarding', el('div', { class: 'admin-start' }, [
       el('div', { class: 'admin-roles' }, roleBoxes.map(function (b) { return el('label', null, [b.input, b.label]); })),
@@ -212,6 +217,19 @@
       ]),
       err,
       el('div', { class: 'admin-acts' }, [go, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: closeModal })])
+    ]));
+  }
+
+  function esignRecordHref(id) {
+    return (CFG.ESIGN || 'https://app.enesmarealty.com/esign/') + '#/onboarding/' + encodeURIComponent(id);
+  }
+  function esignRecordLink(id, label) {
+    return el('a', { class: 'btn', href: esignRecordHref(id), target: '_blank', rel: 'noopener', text: label });
+  }
+  function showSendPacket(id) {
+    openModal('Send Packet', el('div', { class: 'admin-acts' }, [
+      esignRecordLink(id, 'Send Packet'),
+      el('button', { class: 'btn ghost', type: 'button', text: 'Close', onclick: closeModal })
     ]));
   }
 
@@ -381,18 +399,32 @@
     var listEl = el('div');
     var search = el('input', { class: 'admin-search', type: 'search', placeholder: 'Search', 'aria-label': 'Search' });
     function shown(g) { return g.name || 'Unknown Agent'; }
-    function roleOf(g) {
-      var label = String(g.roleLabel || '').trim().toLowerCase(), key = String(g.role || '').trim().toLowerCase();
-      if (label === 'team' || label === 'team leader' || key === 'team_leader') return 'team';
-      if (label === 'tc' || key === 'tc') return 'tc';
-      if (label === 'admin' || key === 'admin') return 'admin';
-      return 'agent';
+    function listedUnder(g, section) {
+      var raw = [];
+      function add(value) {
+        String(value || '').toLowerCase().split(/[,|/·]+/).forEach(function (part) {
+          var key = part.trim().replace(/\s+/g, '_');
+          if (key === 'team' || key === 'team_leader') raw.push('team_leader');
+          else if (key === 'agent' || key === 'tc' || key === 'admin') raw.push(key);
+        });
+      }
+      if (Array.isArray(g.roles)) g.roles.forEach(add); else add(g.roles);
+      add(g.role);
+      add(g.roleLabel);
+      if (raw.indexOf('team_leader') >= 0 && raw.indexOf('agent') < 0) raw.push('agent');
+      var sections = [];
+      raw.forEach(function (role) {
+        var key = role === 'team_leader' ? 'team' : role;
+        if (sections.indexOf(key) < 0) sections.push(key);
+      });
+      if (!sections.length) sections.push('agent');
+      return sections.indexOf(section) >= 0;
     }
     function draw() {
       listEl.innerHTML = '';
       if (!data) return;
       var rows = (data.agents || []).filter(function (g) {
-        if (roleOf(g) !== role) return false;
+        if (!listedUnder(g, role)) return false;
         return !q || (shown(g) + ' ' + (g.email || '')).toLowerCase().indexOf(q) >= 0;
       }).sort(function (a, b) { return shown(a).localeCompare(shown(b), 'en', { sensitivity: 'base' }); });
       if (!rows.length) { listEl.appendChild(el('div', { class: 'admin-empty', text: 'None Yet' })); return; }
@@ -402,7 +434,9 @@
           el('p', null, [el('span', { class: 'admin-pill', text: g.agentStatus || '' })]),
           el('dl', { class: 'admin-kv' }, [
             el('dt', { text: 'Date Left' }), el('dd', { text: g.leftAt ? fmt(g.leftAt) : '—' }),
-            el('dt', { text: 'Keep Until' }), el('dd', { text: g.keepUntil ? fmt(g.keepUntil) : (g.agentStatus === 'Left' || g.agentStatus === 'Canceled' ? '—' : 'Active') })
+            el('dt', { text: 'Keep Until' }), el('dd', { text: g.keepUntil ? fmt(g.keepUntil) : (g.agentStatus === 'Left' || g.agentStatus === 'Canceled' ? '—' : 'Active') }),
+            g.fileId ? el('dt', { text: 'Onboarding File' }) : null,
+            g.fileId ? el('dd', null, [el('a', { href: esignRecordHref(g.fileId), target: '_blank', rel: 'noopener', text: g.fileId })]) : null
           ]),
           el('div', null, (g.envelopes || []).length ? (g.envelopes || []).map(function (e) {
             return el('div', { class: 'admin-card', style: 'margin-top:8px' }, [
@@ -467,7 +501,7 @@
     }
     function draw(d0) {
       var f = d0.file || {};
-      host.appendChild(el('div', { class: 'admin-toolbar' }, [el('h2', { text: nameOf(f) || 'Record' }), pill(f.status)]));
+      host.appendChild(el('div', { class: 'admin-toolbar' }, [el('h2', { text: nameOf(f) || 'Record' }), pill(f.status), f.id ? esignRecordLink(f.id, 'Open Full Record') : null]));
       host.appendChild(el('div', { class: 'admin-card' }, [
         el('h3', { text: 'Record' }),
         el('dl', { class: 'admin-kv' }, [

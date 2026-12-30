@@ -186,9 +186,9 @@
     return request('savePreferredPartner', { partner: next }).then(function (res) {
       var list = partnersFrom(res);
       if (list) cache = list.map(normalizePartner);
-      else saveLocal(res.partner || next);
+      else saveLocal((res.data && res.data.partner) || res.partner || next);
       live = true;
-      return { partner: normalizePartner(res.partner || next), partners: clone(cache) };
+      return { partner: normalizePartner((res.data && res.data.partner) || res.partner || next), partners: clone(cache) };
     }).catch(function () {
       live = false;
       return saveLocal(next);
