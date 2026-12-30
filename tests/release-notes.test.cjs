@@ -2,42 +2,48 @@ const assert = require('assert'), fs = require('fs'), path = require('path'), vm
 const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const html = rd('index.html'), app = rd('app.js'), css = rd('release-notes.css'), data = rd('releases.js'), notes = rd('release-notes.js'), docs = rd('RELEASE_NOTES.md'), sw = rd('sw.js'), precache = rd('precache-list.js');
 
-assert(html.includes('releases.js?v=1') && html.includes('release-notes.js?v=3') && html.indexOf('releases.js') < html.indexOf('release-notes.js') && html.indexOf('release-notes.js') < html.indexOf('app.js'));
-assert(html.includes('release-notes.css?v=3'));
+assert(html.includes('releases.js?v=3') && html.includes('release-notes.js?v=5') && html.indexOf('releases.js') < html.indexOf('release-notes.js') && html.indexOf('release-notes.js') < html.indexOf('app.js'));
+assert(html.includes('release-notes.css?v=5'));
 assert(app.includes('id="releaseNotes">Release Notes</button>'));
 assert(app.includes('HubReleaseNotes.open({ fromMenu: true })'));
 assert(app.includes('HubReleaseNotes.maybeShow'));
 assert(app.includes('HubReleaseNotes.onSignedOut'));
-assert(sw.includes('enesma-hub-v23') && sw.includes('precache-list.js?v=27'));
-assert(sw.includes('/releases.js?v=1') && sw.includes('/release-notes.js?v=3') && sw.includes('/release-notes.css?v=3'));
-assert(precache.includes('/app.js?v=82') && precache.includes('/release-notes.js?v=3') && precache.includes('2026-52-agent-hub.jpg') && precache.includes('2026-52-listing-alerts.jpg'));
+assert(sw.includes('enesma-hub-v25') && sw.includes('precache-list.js?v=29'));
+assert(sw.includes('/releases.js?v=3') && sw.includes('/release-notes.js?v=5') && sw.includes('/release-notes.css?v=5'));
+assert(precache.includes('/release-notes.js?v=5') && precache.includes('2026-52-agent-hub.jpg?v=3') && precache.includes('2026-52-listing-alerts.jpg?v=3'));
 assert(docs.includes('popup: false') && docs.includes('new tool or a major improvement') && docs.includes('text-only release'));
 assert(!/Tesla|DRE#|02452262|01926362/i.test(data + notes + css));
-assert(app.includes('id="releaseNotes">Release Notes</button>'));
-assert(css.includes('rn-text-only') && css.includes('@media (max-width: 880px)'));
+assert(!notes.includes('rn-nav') && !notes.includes('rnPast') && !notes.includes('rn-go'));
+assert(notes.includes('release.heading'));
+assert(css.includes('background: #000007') && css.includes('width: min(430px, 100%)'));
 assert(fs.existsSync(path.join(root, 'assets/releases/2026-52-agent-hub.jpg')));
 assert(fs.existsSync(path.join(root, 'assets/releases/2026-52-listing-alerts.jpg')));
 
 const sandbox = { window: {}, console };
 sandbox.window = sandbox;
-sandbox.HUB_RELEASES = undefined;
 vm.runInNewContext(data, sandbox);
 const Releases = sandbox.HUB_RELEASES;
 assert.strictEqual(Releases[0].version, '2026.52');
+assert.strictEqual(Releases[0].heading, 'December 2026 Update');
 assert.strictEqual(Releases[0].date, 'December 30, 2026');
 assert.strictEqual(Releases[0].popup, true);
+assert.strictEqual(Releases[0].features.map(f => f.title).join('|'), 'New Agent Hub|Buyer Listing Alerts|Invoices');
 const imaged = Releases[0].features.filter(f => f.image).map(f => f.id);
 assert.strictEqual(imaged.join(','), 'agent-hub,listing-alerts');
+assert.strictEqual(Releases[0].features[0].body, 'Agent Hub has a fresh look. You can now search for tools, forms and agents right from Home.');
+assert.strictEqual(Releases[0].features[1].body, 'You can now send buyers new homes that match their search automatically. Set one up in CRM, and see which homes they save.');
+assert.strictEqual(Releases[0].features[2].body, 'Create a prefilled invoice from any transaction checklist and save it to the file.');
+assert.strictEqual(Releases[0].minor.join('|'), [
+  'Pick a preferred escrow company or lender and their details fill in for you.',
+  'Office Documents are now in Transaction Center.',
+  'Connections in My Profile are simpler to manage.',
+  'The Add Client form in CRM is easier to fill out.'
+].join('|'));
+assert(!Releases[0].features.some(f => f.action));
 Releases[0].features.forEach(f => {
   assert(f.title && f.body);
-  assert(!/Tesla|DRE/i.test(f.title + f.body));
-  const sentences = f.body.split(/(?<=\.)\s+/).filter(Boolean);
-  assert(sentences.length >= 1 && sentences.length <= 2, f.id + ' sentence count');
-  sentences.forEach(s => assert(/^[A-Z]/.test(s), s));
+  assert(!/Tesla|DRE|2026\.52/i.test(f.title + f.body));
 });
-Releases[0].minor.forEach(line => assert(/^[A-Z]/.test(line) && /\.$/.test(line), line));
-assert(!Releases[0].features.some(f => /Broker Hub|Onboarding|In-House|Cap/i.test(f.title + f.body)));
-assert(!Releases[0].minor.some(line => /messaging fix/i.test(line)));
 
 const store = {
   data: {},

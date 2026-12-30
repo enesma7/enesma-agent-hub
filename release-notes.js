@@ -123,30 +123,15 @@
     panel = null;
     if (w.document && w.document.body) w.document.body.classList.remove('rn-open');
   }
-  function featureHtml(feature, withImage) {
+  function featureHtml(feature) {
     if (!feature) return '';
-    var img = withImage && feature.image
+    var img = feature.image
       ? '<figure class="rn-shot"><img src="' + esc(feature.image) + '" alt="' + esc(feature.imageAlt || feature.title) + '"></figure>'
       : '';
-    var action = '';
-    if (feature.action && feature.action.label) {
-      if (feature.action.open === 'connections') {
-        action = '<button type="button" class="btn gold rn-go" data-open="connections">' + esc(feature.action.label) + '</button>';
-      } else if (feature.action.href) {
-        var href = feature.action.href;
-        var cfg = w.HUB || {};
-        if (href === 'crm') href = cfg.CRM || href;
-        if (href === 'tc') href = cfg.TC || href;
-        if (href === 'office-documents') href = (cfg.TC || 'https://app.enesmarealty.com/transactions/') + '#/office-documents';
-        var ext = isExternal(href);
-        action = '<a class="btn gold rn-go" href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + esc(feature.action.label) + '</a>';
-      }
-    }
-    return '<article class="rn-feature' + (img ? '' : ' rn-text') + '">' +
+    return '<article class="rn-feature">' +
       '<h2>' + esc(feature.title) + '</h2>' +
-      '<p>' + esc(feature.body) + '</p>' +
       img +
-      (action ? '<p class="rn-action">' + action + '</p>' : '') +
+      '<p>' + esc(feature.body) + '</p>' +
       '</article>';
   }
   function minorHtml(release) {
@@ -156,82 +141,33 @@
       items.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') +
       '</ul></section>';
   }
-  function navHtml(release, active) {
-    var features = (release && release.features) || [];
-    var buttons = features.map(function (f, i) {
-      return '<button type="button" class="rn-nav-item' + (active === i ? ' on' : '') + '" data-feature="' + i + '">' + esc(f.title) + '</button>';
-    }).join('');
-    if ((release.minor || []).length) {
-      buttons += '<button type="button" class="rn-nav-item' + (active === features.length ? ' on' : '') + '" data-feature="' + features.length + '">Minor Updates</button>';
-    }
-    return buttons;
-  }
-  function pastHtml(list, current) {
-    if (!list.length) return '';
-    return '<label class="rn-past"><span>Past Releases</span><select id="rnPast">' +
-      list.map(function (r) {
-        return '<option value="' + esc(r.version) + '"' + (r.version === current ? ' selected' : '') + '>' + esc(r.version) + '</option>';
-      }).join('') +
-      '</select></label>';
-  }
-  function stackedHtml(release) {
-    return ((release.features || []).map(function (f) { return featureHtml(f, false); }).join('')) + minorHtml(release);
-  }
-  function splitHtml(release, active) {
-    var features = release.features || [];
-    var body = active >= features.length ? minorHtml(release) : featureHtml(features[active], true);
-    return '<div class="rn-split"><nav class="rn-nav" aria-label="Release Features">' + navHtml(release, active) + '</nav><div class="rn-main">' + body + '</div></div>';
+  function releaseHtml(release) {
+    return '<section class="rn-release">' +
+      '<h1 class="rn-release-title">' + esc(release.heading || release.version) + '</h1>' +
+      '<p class="rn-date">' + esc(release.date || '') + '</p>' +
+      ((release.features || []).map(featureHtml).join('')) +
+      minorHtml(release) +
+      '</section>';
   }
   function draw() {
     if (!panel) return;
     var list = releases();
-    var release = findRelease(state.version, list);
-    if (!release) return;
-    state.version = release.version;
-    var images = releaseHasImages(release);
-    var max = (release.features || []).length + ((release.minor || []).length ? 1 : 0) - 1;
-    if (state.feature < 0) state.feature = 0;
-    if (state.feature > max) state.feature = Math.max(0, max);
+    if (!list.length) return;
     panel.innerHTML =
-      '<div class="rn-card' + (images ? ' rn-has-images' : ' rn-text-only') + '" role="dialog" aria-modal="true" aria-labelledby="rnVersion">' +
+      '<div class="rn-card" role="dialog" aria-modal="true" aria-labelledby="rnHeading">' +
         '<header class="rn-head">' +
-          '<div><p class="rn-kicker">Release Notes</p><h1 id="rnVersion">' + esc(release.version) + '</h1><p class="rn-date">' + esc(release.date || '') + '</p></div>' +
           '<button type="button" class="rn-x" id="rnClose" aria-label="Close">×</button>' +
+          '<h1 id="rnHeading">Release Notes</h1>' +
+          '<span class="rn-head-spacer" aria-hidden="true"></span>' +
         '</header>' +
-        (release.title ? '<p class="rn-title">' + esc(release.title) + '</p>' : '') +
-        pastHtml(list, release.version) +
-        (images ? splitHtml(release, state.feature) : '<div class="rn-stack">' + stackedHtml(release) + '</div>') +
-        '<footer class="rn-foot"><button type="button" class="btn gold" id="rnDone">Close</button></footer>' +
+        '<div class="rn-scroll" id="rnScroll">' + list.map(releaseHtml).join('') + '</div>' +
       '</div>';
     bindPanel();
   }
   function bindPanel() {
     var close = panel.querySelector('#rnClose');
-    var done = panel.querySelector('#rnDone');
     if (close) close.onclick = function () { closePanel(true); };
-    if (done) done.onclick = function () { closePanel(true); };
     panel.onclick = function (e) { if (e.target === panel) closePanel(true); };
-    var past = panel.querySelector('#rnPast');
-    if (past) past.onchange = function () {
-      state.version = past.value;
-      state.feature = 0;
-      draw();
-    };
-    Array.prototype.forEach.call(panel.querySelectorAll('[data-feature]'), function (btn) {
-      btn.onclick = function () {
-        state.feature = parseInt(btn.getAttribute('data-feature'), 10) || 0;
-        draw();
-      };
-    });
-    Array.prototype.forEach.call(panel.querySelectorAll('[data-open="connections"]'), function (btn) {
-      btn.onclick = function () {
-        closePanel(true);
-        if (w.HubProfile && typeof w.HubProfile.open === 'function') w.HubProfile.open('connections');
-      };
-    });
-    Array.prototype.forEach.call(panel.querySelectorAll('a.rn-go'), function (link) {
-      link.addEventListener('click', function () { closePanel(true); });
-    });
   }
   function open(opts) {
     opts = opts || {};
