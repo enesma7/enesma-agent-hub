@@ -5,7 +5,8 @@ const app = rd('app.js'), html = rd('index.html'), admin = rd('admin.js'), css =
 assert(html.includes('preferred-partners.js?v=1') && html.indexOf('preferred-partners.js') < html.indexOf('admin.js'), 'partners helper loads before admin.js');
 assert(html.includes('inhouse-escrow.js?v=3') && html.indexOf('inhouse-escrow.js') < html.indexOf('admin.js'), 'inhouse helper loads before admin.js');
 assert(html.includes('inhouse-lender.js?v=2') && html.indexOf('inhouse-lender.js') < html.indexOf('admin.js'), 'lender helper loads before admin.js');
-assert(html.includes('admin.js?v=7') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
+assert(html.includes('admin.js?v=8') && html.indexOf('admin.js') < html.indexOf('app.js'), 'admin.js loads before app.js');
+assert(admin.includes('Prorate Cap') && admin.includes('capProrate') && admin.includes('licenseVerified'));
 assert(app.includes('function isBrokerAdmin()') && app.includes('id="adminBtn"') && app.includes('Broker Hub'));
 assert(app.includes('function isBrokerHubPath(p)') && app.includes("p === '/broker-hub'"));
 assert(app.includes('isBrokerHubPath(p) && S.user && !isBrokerAdmin()'));

@@ -54,15 +54,21 @@
 .admin-form input, .admin-form select, .admin-form textarea, .admin-start input, .admin-start select, .admin-start textarea, .admin-search {
   width: 100%; padding: 9px 11px; border: 1px solid rgba(0,0,7,.2); border-radius: 8px; font: inherit; background: #fff;
 }
+.admin-form input[type="checkbox"], .admin-start input[type="checkbox"], .admin-roles input[type="checkbox"] {
+  width: auto; padding: 0;
+}
 .admin-span { grid-column: 1 / -1; }
 .admin-roles, .admin-checks { display: flex; flex-wrap: wrap; gap: 10px 16px; }
-.admin-roles label, .admin-checks label { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
+.admin-roles label, .admin-checks label, .admin-form label.admin-check { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
+.admin-cap-amt { font-weight: 700; }
+.admin-dre-link { font-size: 13px; font-weight: 650; }
 .admin-modal {
   position: fixed; inset: 0; z-index: 260; background: rgba(0,0,7,.62); display: grid; place-items: center; padding: 18px; overflow: auto;
 }
 .admin-modal-box {
   position: relative; width: 100%; max-width: 720px; background: #FBFBFB; color: #000007;
   border-radius: 14px; padding: 24px 22px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); border-top: 5px solid #D5BE87;
+  max-height: calc(100vh - 36px); overflow: auto;
 }
 .admin-modal-box h2 { margin: 0 28px 16px 0; font-size: 22px; }
 .admin-modal-x { position: absolute; right: 12px; top: 8px; border: 0; background: none; font-size: 28px; cursor: pointer; line-height: 1; }

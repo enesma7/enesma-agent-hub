@@ -24,6 +24,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--white); color: var(--black); font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+html { scroll-padding-top: calc(var(--nav-h) + 16px); }
 body { min-height: 100vh; }
 a { color: inherit; }
 img { max-width: 100%; display: block; }
@@ -743,7 +744,7 @@ button, input { font: inherit; }
 .home-v2 h2, .brand-page h1, .brand-page h2 {
   margin: 0 0 16px; font-weight: 600; letter-spacing: 0; color: var(--black);
 }
-.home-v2 h2, .brand-page h2 { font-size: 22px; }
+.home-v2 h2, .brand-page h2 { font-size: 22px; scroll-margin-top: calc(var(--nav-h) + 16px); }
 .brand-page h1 { font-size: 32px; margin-bottom: 28px; }
 .home-block { margin: 0 0 32px; }
 .home-search { position: relative; margin: 0 auto 22px; max-width: 640px; }
@@ -882,13 +883,20 @@ button, input { font: inherit; }
   .tab-bar a.on, .tab-bar button:focus-visible { color: var(--black); }
   .tab-ico { width: 22px; height: 22px; }
   .tab-ico svg { width: 22px; height: 22px; }
-  .attention-row { grid-template-columns: 22px 1fr; }
-  .attention-badge, .attention-review { grid-column: 2; justify-self: start; }
+  .attention-row { grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; }
+  .attention-title { grid-column: 2; }
+  .attention-badge { grid-column: 2; justify-self: start; }
+  .attention-review { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center; }
   .home-search input { font-size: 13px; }
+  @media (max-width: 390px) {
+    .home-search input { font-size: 11px; padding-left: 38px; padding-right: 10px; }
+  }
 }
 @media (max-width: 880px) {
   .tech-tile-tc .tech-logo { padding: 2px 6px; }
 }
+html.enesma-app .tab-bar { display: none !important; }
+html.enesma-app body.is-signed-in { padding-bottom: calc(var(--enesma-tab, 0px) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 520px) {
   .hub-grid, .brand-logos, .brand-colors, .brand-videos, .admin-grid { grid-template-columns: 1fr; }
   .tech-grid-v2 { grid-template-columns: 1fr 1fr; gap: 10px; }

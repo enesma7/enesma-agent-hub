@@ -55,8 +55,8 @@ assert(!/enesma7@gmail\.com/.test(conn + gb + css));
 // each agent links their own Twilio: no brokerage account, request or broker assignment anywhere in the Hub
 assert(!/Request a number|Preferred area code|connTwilioRequest|connTwilioAssign|connTwilioRelease|connAdminList|A2P/i.test(conn + gb), 'no request / assign / A2P flow');
 assert(/Account SID/.test(conn) && /Auth Token/.test(conn) && /Phone Number/.test(conn) && /Send Test Text/.test(conn) && /connTwilioConnect/.test(conn) && /connTwilioDisconnect/.test(conn));
-assert(html.includes('connections.js?v=10'), 'index.html cache-busts connections.js');
-assert(/<script src="connections\.js\?v=10"><\/script>/.test(html), 'connections.js loads with the page');
+assert(html.includes('connections.js?v=11'), 'index.html cache-busts connections.js');
+assert(/<script src="connections\.js\?v=11"><\/script>/.test(html), 'connections.js loads with the page');
 assert(/<script src="connections-grokbot\.js\?v=5"><\/script>/.test(html), 'Grok Bot connector loads with the page');
 assert(!/dataset\.always/.test(gb), 'Grok Bot Connector does not stay expanded inline');
 assert(/cn-modal/.test(conn) && /cn-modal/.test(css), 'connector details open in a pop-up modal');

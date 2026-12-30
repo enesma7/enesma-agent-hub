@@ -105,7 +105,7 @@
       var nm = el('input', { type: 'text', maxlength: 80, placeholder: 'From Name', value: m.label || '' });
       var go = el('button', { class: 'btn', type: 'button', text: 'Save Mailbox', onclick: function () {
         busy(go, true, 'Saving…');
-        Auth.api('connMailboxSave', { sender: sender.value, secret: pw.value, provider: emailProv, fromName: nm.value }).then(function (r) { s.cn.mailbox = r.mailbox; pw.value = ''; ui.refresh(); ui.ok('Mailbox Connected.'); }).catch(function (e) { busy(go, false); ui.err(e.message); });
+        Auth.api('connMailboxSave', { sender: sender.value, secret: pw.value, provider: emailProv, fromName: nm.value, label: nm.value }).then(function (r) { s.cn.mailbox = r.mailbox; pw.value = ''; ui.refresh(); ui.ok('Mailbox Connected.'); }).catch(function (e) { busy(go, false); ui.err(e.message); });
       } });
       box.appendChild(el('div', { class: 'pf-row' }, [fld('Mailbox Address', sender), fld('App Password', pw)]));
       box.appendChild(el('div', { class: 'pf-row' }, [fld('From Name', nm)]));

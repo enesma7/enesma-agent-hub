@@ -3,8 +3,8 @@
 .pf-box{position:relative;width:100%;max-width:640px;background:#FBFBFB;color:#000007;border-radius:14px;padding:26px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4);border-top:5px solid #D5BE87}
 .pf-box h2{margin:0 0 12px;font-size:22px}.pf-box h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:16px 0 6px;color:rgba(0,0,7,.6)}
 .pf-x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:28px;cursor:pointer;line-height:1}
-.pf-tabs{display:flex;gap:4px;border-bottom:1px solid rgba(0,0,7,.14);margin-bottom:14px}
-.pf-tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:rgba(0,0,7,.6);border-bottom:3px solid transparent}
+.pf-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid rgba(0,0,7,.14);margin-bottom:14px}
+.pf-tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;font-weight:600;color:rgba(0,0,7,.6);border-bottom:3px solid transparent;flex:0 0 auto;white-space:nowrap}
 .pf-tabs button.on{color:#000007;border-bottom-color:#9A0007}
 .pf-f{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;flex:1;min-width:0}
 .pf-l{font-size:13px;font-weight:600}.pf-h{font-size:12px;color:rgba(0,0,7,.6)}
@@ -23,5 +23,5 @@
 .pf-lang-lock{font-size:11px;opacity:.75}
 .pf-lang-pill{background:rgba(0,0,7,.06);color:#000007}
 .pf-lang-x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;color:#9A0007}
-.pf-f .pf-langs input.pf-lang-add{flex:1;min-width:120px;width:auto;border:0;padding:4px 2px;border-radius:0}
+.pf-f .pf-langs input.pf-lang-add{flex:1 1 160px;min-width:160px;width:auto;border:0;padding:4px 2px;border-radius:0}
 .pf-f .pf-langs input.pf-lang-add:focus{outline:none}

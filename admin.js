@@ -132,33 +132,83 @@
   function startModal(list, onDone) {
     var first = el('input', { maxlength: 50 }), middle = el('input', { maxlength: 50 }), last = el('input', { maxlength: 50 });
     var email = el('input', { type: 'email', maxlength: 120 }), phone = el('input', { type: 'tel', maxlength: 40 });
+    var suffix = el('select', null, ['', 'Jr', 'Sr', 'II', 'III', 'IV'].map(function (v) { return el('option', { value: v, text: v || 'None' }); }));
     var dre = el('input', { inputmode: 'numeric', maxlength: 10 }), split = el('input', { type: 'number', min: 1, max: 100, value: '80' });
     var cap = el('input', { type: 'number', min: 0, value: '10000' }), eff = el('input', { type: 'date', value: today() });
+    var verified = el('input', { type: 'checkbox' });
+    var prorate = el('input', { type: 'checkbox' });
+    var prorateAmt = el('span', { class: 'admin-cap-amt' });
+    var teams = (list && list.teams) || [], agents = (list && list.agents) || [];
+    var team = el('select', null, [el('option', { value: '', text: 'None' })].concat(teams.map(function (t) { return el('option', { value: t.id, text: t.name || t.id }); })));
+    var referred = el('select', null, [el('option', { value: '', text: 'None' })].concat(agents.map(function (a) { return el('option', { value: a.id, text: a.name || a.id }); })));
+    var tier750 = el('input', { type: 'checkbox' }), tier1500 = el('input', { type: 'checkbox' });
+    tier750.onchange = function () { if (tier750.checked) tier1500.checked = false; };
+    tier1500.onchange = function () { if (tier1500.checked) tier750.checked = false; };
     var notes = el('textarea', { rows: 3, maxlength: 2000 });
+    var testBox = el('input', { type: 'checkbox' });
     var roleBoxes = ROLES.map(function (r) { return { key: r[0], input: el('input', { type: 'checkbox', checked: r[0] === 'agent' }), label: r[1] }; });
     var err = el('p', { class: 'admin-msg' });
     var go = el('button', { class: 'btn', type: 'button', text: 'Start & Send Invite' });
+    var lookup = el('a', { class: 'admin-dre-link', href: 'https://www2.dre.ca.gov/PublicASP/pplinfo.asp', target: '_blank', rel: 'noopener', text: 'DRE License Lookup' });
     function selected() { return roleBoxes.filter(function (b) { return b.input.checked; }).map(function (b) { return b.key; }); }
     function staff() { var s = selected(); return s.length > 0 && s.indexOf('agent') < 0 && s.indexOf('team_leader') < 0; }
+    function prorateAmount(annual, join) {
+      var month = Number(String(join || today()).slice(5, 7));
+      if (!(month >= 1 && month <= 12)) month = new Date().getMonth() + 1;
+      return Math.round((Number(annual) || 0) * (12 - month + 1) / 12);
+    }
+    function showCap() {
+      var annual = Number(cap.value);
+      var amt = prorate.checked ? prorateAmount(annual, eff.value) : annual;
+      prorateAmt.textContent = cap.value !== '' && isFinite(amt) ? ('$' + amt.toLocaleString('en-US')) : '';
+    }
+    cap.addEventListener('input', showCap);
+    prorate.addEventListener('change', showCap);
+    eff.addEventListener('change', showCap);
+    showCap();
+    dre.addEventListener('input', function () {
+      var id = String(dre.value || '').replace(/[\s-]/g, '');
+      lookup.href = 'https://www2.dre.ca.gov/PublicASP/pplinfo.asp?License_id=' + encodeURIComponent(id);
+    });
     go.onclick = function () {
       err.textContent = ''; err.className = 'admin-msg';
       var roles = selected();
       if (!roles.length) { err.textContent = 'Choose At Least One Role.'; err.className = 'admin-msg bad'; return; }
+      if (!testBox.checked && !String(phone.value || '').trim()) { err.textContent = 'Enter The Mobile Phone.'; err.className = 'admin-msg bad'; return; }
       if (!staff() && !/^\d{8}$/.test(String(dre.value || '').replace(/[\s-]/g, ''))) { err.textContent = 'DRE License # Is 8 Digits.'; err.className = 'admin-msg bad'; return; }
+      if (!staff() && !testBox.checked && !verified.checked) { err.textContent = 'Look Up The License And Check Verified.'; err.className = 'admin-msg bad'; return; }
       busy(go, true, 'Starting…');
-      var body = { role: roles.indexOf('team_leader') >= 0 ? 'team_leader' : roles.indexOf('agent') >= 0 ? 'agent' : roles[0], roles: roles, firstName: first.value, middleName: middle.value, lastName: last.value, email: email.value, phone: phone.value, isTest: false };
-      if (!staff()) { body.dre = String(dre.value || '').replace(/[\s-]/g, ''); body.licenseVerified = true; body.splitPct = split.value; body.capBase = cap.value; body.effectiveDate = eff.value; body.brokerNotes = notes.value; }
+      var body = { role: roles.indexOf('team_leader') >= 0 ? 'team_leader' : roles.indexOf('agent') >= 0 ? 'agent' : roles[0], roles: roles, firstName: first.value, middleName: middle.value, lastName: last.value, suffix: suffix.value, email: email.value, phone: phone.value, isTest: !!testBox.checked };
+      if (!staff()) {
+        body.dre = String(dre.value || '').replace(/[\s-]/g, '');
+        body.licenseVerified = !!verified.checked;
+        body.splitPct = split.value;
+        body.capBase = cap.value;
+        body.capProrate = !!prorate.checked;
+        body.effectiveDate = eff.value;
+        body.teamId = team.value;
+        body.referredById = referred.value;
+        body.referralTier = referred.value ? (tier750.checked ? '750' : tier1500.checked ? '1500' : '') : '';
+        body.brokerNotes = notes.value;
+      }
       ob('obStart', body).then(function () { closeModal(); onDone(); }).catch(function (e) { busy(go, false); err.textContent = e.message; err.className = 'admin-msg bad'; });
     };
     openModal('Start Onboarding', el('div', { class: 'admin-start' }, [
       el('div', { class: 'admin-roles' }, roleBoxes.map(function (b) { return el('label', null, [b.input, b.label]); })),
       el('div', { class: 'admin-form', style: 'margin-top:12px' }, [
         el('label', null, ['First Name', first]), el('label', null, ['Middle Name', middle]),
-        el('label', null, ['Last Name', last]), el('label', null, ['Email', email]),
-        el('label', null, ['Mobile Phone', phone]), el('label', null, ['DRE License #', dre]),
+        el('label', null, ['Last Name', last]), el('label', null, ['Suffix', suffix]),
+        el('label', null, ['Email', email]), el('label', null, ['Mobile Phone', phone]),
+        el('label', null, ['DRE License #', dre]), el('label', { class: 'admin-check' }, [verified, 'Verified']),
+        el('label', { class: 'admin-span' }, [lookup]),
         el('label', null, ['Agent Split %', split]), el('label', null, ['Annual Cap ($)', cap]),
-        el('label', { class: 'admin-span' }, ['Effective Date', eff]),
-        el('label', { class: 'admin-span' }, ['Other Terms', notes])
+        el('label', { class: 'admin-check admin-span' }, [prorate, 'Prorate Cap', prorateAmt]),
+        el('label', null, ['Team', team]), el('label', null, ['Effective Date', eff]),
+        el('label', { class: 'admin-span' }, ['Referred By', referred]),
+        el('label', { class: 'admin-check' }, [tier750, '$750 Cap Reduction']),
+        el('label', { class: 'admin-check' }, [tier1500, '$1,500 Cap Reduction']),
+        el('label', { class: 'admin-span' }, ['Other Terms', notes]),
+        el('label', { class: 'admin-check admin-span' }, [testBox, 'Test'])
       ]),
       err,
       el('div', { class: 'admin-acts' }, [go, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: closeModal })])
@@ -425,7 +475,7 @@
           el('dt', { text: 'Phone' }), el('dd', { text: f.phone || '—' }),
           el('dt', { text: 'DRE #' }), el('dd', { text: f.dre || '—' }),
           el('dt', { text: 'Role' }), el('dd', { text: f.roleLabel || 'Agent' }),
-          el('dt', { text: 'Plan' }), el('dd', { text: f.staff ? '—' : ((f.splitPct || '—') + '/' + (f.splitPct != null ? (100 - Number(f.splitPct)) : '—') + ' · Cap ' + (f.capEffective || f.capBase || '—')) })
+          el('dt', { text: 'Plan' }), el('dd', { text: f.staff ? '—' : ((f.splitPct || '—') + '/' + (f.splitPct != null ? (100 - Number(f.splitPct)) : '—') + ' · Cap ' + (f.capEffective || f.capBase || '—') + (f.capProrate ? ' · Prorate Cap' : '')) })
         ])
       ]));
       if (kind !== 'offboarding' && ['invited', 'intake', 'packet_sent'].indexOf(f.status) >= 0) {

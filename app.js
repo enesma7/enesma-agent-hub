@@ -566,7 +566,7 @@
         return '<div class="attention-row">' +
           '<span class="attention-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5V20H4z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>' +
           '<span class="attention-title">' + h(it.title) + '</span>' +
-          '<span class="attention-badge">' + h(it.badge) + '</span>' +
+          (it.badge && it.badge !== 'Review' ? '<span class="attention-badge">' + h(it.badge) + '</span>' : '') +
           '<a class="attention-review" href="' + h(it.href) + '" target="_blank" rel="noopener">Review</a>' +
         '</div>';
       }).join('') + '</div></section>';
