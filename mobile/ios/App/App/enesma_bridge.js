@@ -22,11 +22,20 @@
   else document.addEventListener('DOMContentLoaded', addStyle);
 
   var last = null;
-  function cookieToken() {
+  var lastDevice = null;
+  function cookieValue(name) {
     try {
-      var match = document.cookie.match(/(?:^|; )enesma_sso=([^;]*)/);
+      var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
       return match ? decodeURIComponent(match[1]) : '';
     } catch (e) { return ''; }
+  }
+  function cookieToken() {
+    return cookieValue('enesma_sso');
+  }
+  function deviceToken() {
+    var cookie = cookieValue('enesma_dt');
+    if (cookie) return cookie;
+    try { return localStorage.getItem('enesma_dt') || ''; } catch (e) { return ''; }
   }
   function token() {
     try {
@@ -37,6 +46,11 @@
   }
   function tick() {
     var t = token();
+    var device = deviceToken();
+    if (device && device !== lastDevice) {
+      lastDevice = device;
+      post({ type: 'device', token: device });
+    }
     if (last === null) {
       last = t;
       if (t) post({ type: 'session', token: t });

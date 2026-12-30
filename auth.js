@@ -33,6 +33,28 @@
     wipe(sessionStorage);
     try { wipe(localStorage); } catch (e) { }
   }
+  function readStore(key) {
+    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
+  function writeStore(key, value) {
+    try {
+      if (value) localStorage.setItem(key, value);
+    } catch (e) { }
+  }
+  function deviceToken() {
+    return getCookie('enesma_dt') || readStore('enesma_dt') || '';
+  }
+  function storeDeviceToken(tok) {
+    tok = String(tok || '');
+    if (!tok) return;
+    writeStore('enesma_dt', tok);
+    setCookie('enesma_dt', tok, 30 * 24 * 60 * 60);
+  }
+  function syncDeviceToken() {
+    var tok = deviceToken();
+    if (tok) storeDeviceToken(tok);
+    return tok;
+  }
   function storeToken(tok) {
     S.token = tok || '';
     if (!tok) clearHubSessionCache();
@@ -46,7 +68,7 @@
   }
   function finishLogin(d) {
     if (!d || !d.token) throw new Error('Sign-in did not complete. Please try again.');
-    if (d.deviceToken) setCookie('enesma_dt', d.deviceToken, 30 * 24 * 60 * 60);
+    if (d.deviceToken) storeDeviceToken(d.deviceToken);
     storeToken(d.token);
     S.user = d.user;
     return d;
@@ -77,6 +99,7 @@
     try { tok = sessionStorage.getItem('hub_t') || ''; } catch (e) { }
     if (!tok) tok = getCookie('enesma_sso') || '';
     if (tok) storeToken(tok);
+    syncDeviceToken();
     return tok;
   }
 
@@ -84,6 +107,9 @@
     S: S,
     api: api,
     getCookie: getCookie,
+    deviceToken: deviceToken,
+    storeDeviceToken: storeDeviceToken,
+    syncDeviceToken: syncDeviceToken,
     setCookie: setCookie,
     clearCookie: clearCookie,
     storeToken: storeToken,

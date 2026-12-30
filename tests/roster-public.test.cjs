@@ -135,8 +135,7 @@ const gs = fs.readFileSync(path.join(__dirname, '../apps-script/RosterPublic.gs'
   assert.ok(roster.PRIVATE.test(part), part);
   assert.ok(gs.indexOf(part) >= 0, 'script mentions ' + part);
 });
-assert.ok(appJs.indexOf('accept="image/png"') >= 0);
-assert.ok(appJs.indexOf('image/jpeg,image/png,image/webp') < 0);
+assert.ok(appJs.indexOf('accept="image/png,image/jpeg,image/webp"') >= 0);
 assert.ok(gs.indexOf("mime !== 'image/png'") >= 0);
 assert.ok(gs.indexOf('Please upload a PNG image.') >= 0);
 assert.ok(gs.indexOf('rosterIsPng_') >= 0);
@@ -176,6 +175,13 @@ function loadRoster(api) {
     publicAgent: function (row) { return row; }
   };
   sandbox.HubAuth = { api: api };
+  sandbox.HubPhoto = {
+    compress: function (file) {
+      if (!file) return Promise.reject(new Error('Choose a photo.'));
+      if (String(file.type || '').indexOf('image/') !== 0) return Promise.reject(new Error('Choose a PNG, JPEG, or WebP photo.'));
+      return Promise.resolve({ blob: file, name: String(file.name || 'agent-photo').replace(/\.[^.]+$/, '') + '.png', mime: 'image/png' });
+    }
+  };
   vm.runInNewContext(rosterJs, sandbox, { filename: 'roster.js' });
   return sandbox.HubRoster;
 }
@@ -190,13 +196,10 @@ const JPEG_BYTES = Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46])
     return Promise.resolve({ agent: { id: 'U1', name: 'Enrique Esparza', slug: 'enrique-esparza', active: true } });
   });
 
-  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.jpg', 'image/jpeg', JPEG_BYTES)), /Please upload a PNG image\./);
-  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.png', 'image/jpeg', PNG_BYTES)), /Please upload a PNG image\./);
-  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.jpg', 'image/png', PNG_BYTES)), /Please upload a PNG image\./);
-  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('headshot.png', 'image/png', JPEG_BYTES)), /Please upload a PNG image\./);
+  await assert.rejects(() => HubRoster.savePhoto('U1', pngFile('notes.pdf', 'application/pdf', JPEG_BYTES)), /PNG, JPEG, or WebP/);
   assert.strictEqual(calls.length, 0);
 
-  await HubRoster.savePhoto('U1', pngFile('headshot.png', 'image/png', PNG_BYTES));
+  await HubRoster.savePhoto('U1', pngFile('headshot.jpg', 'image/jpeg', JPEG_BYTES));
   assert.strictEqual(calls.length, 1);
   assert.strictEqual(calls[0].action, 'saveAgentPhoto');
   assert.strictEqual(calls[0].body.mime, 'image/png');

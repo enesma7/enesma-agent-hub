@@ -1,5 +1,5 @@
 /* ENESMA Agent Hub · My Profile editor. Opens from the name chip at the top right.
- * Tabs: Profile, Connections (connections.js), Password, Login email. HubProfile.open('connections') opens straight to a tab.
+ * Tabs: Profile, Connections (connections.js), Password, Login Email. HubProfile.open('connections') opens straight to a tab.
  * Editable: bio, title, phone, languages, website, social links, MLS ID, password, login email (code sent to the new address).
  * Name and DRE# are read-only (only the broker changes them). Talks to the Transaction Center: profileGet / profileSave /
  * changePassword / emailChangeStart / emailChangeVerify. Public fields show on www.enesmarealty.com/agents and the Hub roster. */
@@ -74,7 +74,7 @@
     Auth.api('profileGet').then(function (r) { draw(r.profile); }).catch(function (e) { body.innerHTML = ''; body.appendChild(el('p', { class: 'pf-msg bad', text: e.message })); });
 
     function draw(p) {
-      var panes = { profile: profilePane(p), password: passwordPane(), email: emailPane(p) }, cur = 'profile', tabList = [['profile', 'Profile'], ['password', 'Password'], ['email', 'Login email']];
+      var panes = { profile: profilePane(p), password: passwordPane(), email: emailPane(p) }, cur = 'profile', tabList = [['profile', 'Profile'], ['password', 'Password'], ['email', 'Login Email']];
       // Connections (connections.js) sits between Profile and Password.
       if (w.HubConnections) { panes.connections = w.HubConnections.pane(); tabList.splice(1, 0, ['connections', 'Connections']); }
       if (startTab && panes[startTab]) cur = startTab;
@@ -138,18 +138,10 @@
       return el('div', null, [el('p', { class: 'pf-h', text: 'Current login: ' + (p.email || '') + '. Nothing changes until you enter the code we send to the new address.' }), field('New login email', em), field('Current password', pw), el('div', { class: 'pf-acts' }, [send]), step2, m]);
     }
   }
-  d.addEventListener('click', function (e) {
-    var chip = e.target && e.target.closest && e.target.closest('.user-chip');
-    if (chip && Auth.S && Auth.S.token) { e.preventDefault(); open(); }
-  });
-  d.addEventListener('keydown', function (e) {
-    var chip = e.target && e.target.closest && e.target.closest('.user-chip');
-    if (chip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); }
-  });
-  // Make the chip look and act like a button without touching app.js.
+  // The header photo opens the account menu in app.js. Keep data-pf so Connections can find the signed-in chip.
   function armChip() {
     var c = d.querySelector('.user-chip:not([data-pf])');
-    if (c) { c.setAttribute('data-pf', '1'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('title', 'My Profile'); }
+    if (c) { c.setAttribute('data-pf', '1'); c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); }
   }
   new MutationObserver(armChip).observe(d.documentElement, { childList: true, subtree: true });
   armChip();

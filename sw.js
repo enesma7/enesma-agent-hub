@@ -1,16 +1,22 @@
 /* Static files only. Apps Script, Google APIs, and other origins are not touched,
    including when this page runs inside the Agent Hub mobile app. */
-var CACHE = "enesma-hub-v2";
-importScripts("precache-list.js?v=7");
+var CACHE = "enesma-hub-v20";
+importScripts("precache-list.js?v=24");
 
 var SHELL = [
-  "/profile.css?v=2",
-  "/connections.css?v=3",
+  "/profile.css?v=5",
+  "/connections.css?v=6",
+  "/admin.css?v=7",
   "/roster-public.js?v=6",
-  "/roster.js?v=5",
-  "/connections.js?v=5",
-  "/connections-grokbot.js?v=4",
-  "/profile.js?v=5",
+  "/roster.js?v=6",
+  "/photo-compress.js?v=1",
+  "/connections.js?v=11",
+  "/connections-grokbot.js?v=5",
+  "/preferred-partners.js?v=2",
+  "/inhouse-escrow.js?v=3",
+  "/inhouse-lender.js?v=2",
+  "/admin.js?v=9",
+  "/profile.js?v=7",
   "/badges.js?v=3"
 ];
 

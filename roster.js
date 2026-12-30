@@ -122,30 +122,26 @@
   }
   function savePhoto(agentId, file) {
     var Auth = window.HubAuth;
+    var Photo = window.HubPhoto;
     if (!file) return Promise.reject(new Error('Choose a photo.'));
-    var type = String(file.type || '').toLowerCase();
-    if (!isPngMime(type) || !isPngName(file.name)) {
-      return Promise.reject(pngPhotoError());
-    }
-    if (file.size > 4 * 1024 * 1024) return Promise.reject(new Error('Choose a photo under 4 MB.'));
-    return readPngHeader(file).then(function (ok) {
-      if (!ok) return Promise.reject(pngPhotoError());
+    var prepared = Photo && Photo.compress ? Photo.compress(file) : Promise.reject(new Error('Could not read that photo.'));
+    return prepared.then(function (ready) {
       return new Promise(function (resolve, reject) {
         var reader = new FileReader();
         reader.onerror = function () { reject(new Error('Could not read that photo.')); };
         reader.onload = function () {
           var raw = String(reader.result || '');
           var comma = raw.indexOf(',');
-          resolve(raw.slice(comma + 1));
+          resolve({ base64: raw.slice(comma + 1), name: ready.name || 'agent-photo.png' });
         };
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(ready.blob);
       });
-    }).then(function (base64) {
+    }).then(function (ready) {
       return Auth.api('saveAgentPhoto', {
         agentId: agentId,
-        name: file.name || 'agent-photo.png',
+        name: ready.name || 'agent-photo.png',
         mime: 'image/png',
-        base64: base64
+        base64: ready.base64
       });
     }).then(function (data) {
       var next = data && (data.agent || data);
