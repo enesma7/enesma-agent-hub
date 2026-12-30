@@ -18,7 +18,8 @@ assert(app.includes('class="tab-bar"') && app.includes('Transactions') && app.in
 assert(!/Add to iPhone|Add to Android|add-iphone|add-android/.test(app), 'install pills removed from Home');
 assert(!/ADD_IOS|ADD_ANDROID/.test(cfg), 'iOS and Android install URLs removed from config');
 assert(/ADD_EXTENSION/.test(cfg));
-assert(html.includes('app.js?v=81') && html.includes('app.css?v=55') && html.includes('auth.js?v=4') && html.includes('photo-compress.js?v=1'));
+assert(html.includes('app.js?v=82') && html.includes('app.css?v=55') && html.includes('auth.js?v=4') && html.includes('photo-compress.js?v=1'));
+assert(html.includes('releases.js?v=3') && html.includes('release-notes.js?v=5') && html.includes('release-notes.css?v=5'));
 assert(html.includes('admin.js?v=9') && html.includes('admin.css?v=7') && html.includes('preferred-partners.js?v=2') && html.includes('inhouse-escrow.js?v=3') && html.includes('inhouse-lender.js?v=2'));
 assert(css.includes('html.enesma-app .tab-bar') && css.includes('scroll-margin-top'));
 assert(app.includes("it.badge !== 'Review'"));

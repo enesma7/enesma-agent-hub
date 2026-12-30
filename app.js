@@ -283,6 +283,7 @@
       '<div class="profile-drop" id="profileDrop" role="menu">' +
         '<button type="button" role="menuitem" id="myProfile">Profile</button>' +
         '<button type="button" role="menuitem" id="myConnections">Connections</button>' +
+        '<button type="button" role="menuitem" id="releaseNotes">Release Notes</button>' +
         (isBrokerAdmin() ? '<a role="menuitem" class="profile-admin" id="adminBtn" href="#/broker-hub">Broker Hub</a>' : '') +
         '<button type="button" role="menuitem" id="signOut">Sign Out</button>' +
       '</div></div>';
@@ -1802,6 +1803,7 @@
     });
     if (qs('#signOut')) qs('#signOut').onclick = function () {
       wipePrivateMemory();
+      if (window.HubReleaseNotes && HubReleaseNotes.onSignedOut) HubReleaseNotes.onSignedOut();
       Auth.signOut();
       renderLogin();
     };
@@ -1837,6 +1839,11 @@
     if (qs('#myConnections')) qs('#myConnections').onclick = function (e) {
       e.preventDefault();
       openOwnProfile('connections');
+    };
+    if (qs('#releaseNotes')) qs('#releaseNotes').onclick = function (e) {
+      e.preventDefault();
+      closeProfileMenu();
+      if (window.HubReleaseNotes && HubReleaseNotes.open) HubReleaseNotes.open({ fromMenu: true });
     };
     if (qs('#adminBtn')) qs('#adminBtn').addEventListener('click', closeProfileMenu);
     if (qs('#tabProfile')) qs('#tabProfile').onclick = function (e) {
@@ -2258,6 +2265,7 @@
     syncHomeScreen();
     stampHome();
     markTiles();
+    if (window.HubReleaseNotes && HubReleaseNotes.maybeShow) HubReleaseNotes.maybeShow();
   }
   function ensureRoster() {
     if (window.HubRoster) return Promise.resolve();
@@ -2557,6 +2565,7 @@
         cachedName = '';
         maybeWriteCache();
         paintUser();
+        if (window.HubReleaseNotes && HubReleaseNotes.maybeShow) HubReleaseNotes.maybeShow();
         if (isBrokerHubPath(path()) && view === 'app') renderApp();
       }).catch(function (err) {
         if (!S.token || (err && err.code === 'AUTH')) {
