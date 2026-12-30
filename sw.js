@@ -1,7 +1,7 @@
 /* Static files only. Apps Script, Google APIs, and other origins are not touched,
    including when this page runs inside the Agent Hub mobile app. */
-var CACHE = "enesma-hub-v20";
-importScripts("precache-list.js?v=24");
+var CACHE = "enesma-hub-v23";
+importScripts("precache-list.js?v=27");
 
 var SHELL = [
   "/profile.css?v=5",
@@ -17,7 +17,10 @@ var SHELL = [
   "/inhouse-lender.js?v=2",
   "/admin.js?v=9",
   "/profile.js?v=7",
-  "/badges.js?v=3"
+  "/badges.js?v=3",
+  "/releases.js?v=1",
+  "/release-notes.js?v=3",
+  "/release-notes.css?v=3"
 ];
 
 self.addEventListener("install", function (event) {
