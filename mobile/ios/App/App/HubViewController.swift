@@ -241,7 +241,7 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
             .name: "enesma_sso",
             .value: encoded,
             .secure: "TRUE",
-            .expires: Date().addingTimeInterval(86400)
+            .expires: Date().addingTimeInterval(30 * 24 * 60 * 60)
         ]
         guard let cookie = HTTPCookie(properties: props), let store = webView?.configuration.websiteDataStore.httpCookieStore else {
             then()
@@ -264,7 +264,7 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
             then()
             return
         }
-        setNamedCookie("enesma_dt", token, 30 * 24 * 60 * 60, then: then)
+        setNamedCookie("enesma_dt", token, 90 * 24 * 60 * 60, then: then)
     }
 
     private func setNamedCookie(_ name: String, _ token: String, _ maxAge: TimeInterval, then: @escaping () -> Void) {
@@ -429,7 +429,7 @@ final class HubViewController: CAPBridgeViewController, UITabBarDelegate, ASWebA
             let token = body["token"] as? String ?? ""
             if !token.isEmpty {
                 HubSession.saveDevice(token)
-                setNamedCookie("enesma_dt", token, 30 * 24 * 60 * 60) {}
+                setNamedCookie("enesma_dt", token, 90 * 24 * 60 * 60) {}
             }
         } else if type == "open" {
             openInApp(body["url"] as? String ?? "")

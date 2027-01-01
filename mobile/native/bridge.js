@@ -42,7 +42,9 @@
       var stored = sessionStorage.getItem('hub_t') || '';
       if (stored) return stored;
     } catch (e) {}
-    return cookieToken();
+    var cookie = cookieToken();
+    if (cookie) return cookie;
+    try { return localStorage.getItem('enesma_sso') || ''; } catch (e) { return ''; }
   }
   function tick() {
     var t = token();
