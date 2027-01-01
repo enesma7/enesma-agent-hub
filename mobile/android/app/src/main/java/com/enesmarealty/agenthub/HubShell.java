@@ -180,7 +180,7 @@ public final class HubShell {
     }
 
     private void setSessionCookie(String token, Runnable then) {
-        String value = "enesma_sso=" + Uri.encode(token) + "; Domain=.enesmarealty.com; Path=/; Secure; Max-Age=86400; SameSite=Lax";
+        String value = "enesma_sso=" + Uri.encode(token) + "; Domain=.enesmarealty.com; Path=/; Secure; Max-Age=2592000; SameSite=Lax";
         CookieManager cookies = CookieManager.getInstance();
         cookies.setCookie("https://agent.enesmarealty.com", value, ok -> activity.runOnUiThread(() -> {
             cookies.flush();
@@ -200,7 +200,7 @@ public final class HubShell {
             then.run();
             return;
         }
-        String value = "enesma_dt=" + Uri.encode(token) + "; Domain=.enesmarealty.com; Path=/; Secure; Max-Age=2592000; SameSite=Lax";
+        String value = "enesma_dt=" + Uri.encode(token) + "; Domain=.enesmarealty.com; Path=/; Secure; Max-Age=7776000; SameSite=Lax";
         CookieManager cookies = CookieManager.getInstance();
         cookies.setCookie("https://agent.enesmarealty.com", value, ok -> activity.runOnUiThread(() -> {
             cookies.flush();

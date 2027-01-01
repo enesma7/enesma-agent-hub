@@ -1,12 +1,14 @@
 (function (w) {
   var CFG = w.HUB || {};
   var S = { token: '', user: null };
+  var SESSION_TTL = 30 * 24 * 60 * 60;
+  var DEVICE_TTL = 90 * 24 * 60 * 60;
 
   function cookieDomain() {
     return /(^|\.)enesmarealty\.com$/.test(location.hostname) ? '; Domain=.enesmarealty.com' : '';
   }
   function getCookie(n) {
-    var m = document.cookie.match(new RegExp('(?:^|; )' + n.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&') + '=([^;]*)'));
+    var m = document.cookie.match(new RegExp('(?:^|; )' + n.replace(/[-\[\]{}()*+?.,\\^$|#\s]/g, '\\$&') + '=([^;]*)'));
     return m ? decodeURIComponent(m[1]) : '';
   }
   function setCookie(n, v, maxAge) {
@@ -39,6 +41,7 @@
   function writeStore(key, value) {
     try {
       if (value) localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
     } catch (e) { }
   }
   function deviceToken() {
@@ -48,7 +51,7 @@
     tok = String(tok || '');
     if (!tok) return;
     writeStore('enesma_dt', tok);
-    setCookie('enesma_dt', tok, 30 * 24 * 60 * 60);
+    setCookie('enesma_dt', tok, DEVICE_TTL);
   }
   function syncDeviceToken() {
     var tok = deviceToken();
@@ -61,14 +64,17 @@
     try { sessionStorage.removeItem('hub_t'); } catch (e) { }
     if (tok) {
       try { sessionStorage.setItem('hub_t', tok); } catch (e) { }
-      setCookie('enesma_sso', tok, 24 * 60 * 60);
+      writeStore('enesma_sso', tok);
+      setCookie('enesma_sso', tok, SESSION_TTL);
     } else {
+      writeStore('enesma_sso', '');
       clearCookie('enesma_sso');
     }
   }
   function finishLogin(d) {
     if (!d || !d.token) throw new Error('Sign-in did not complete. Please try again.');
     if (d.deviceToken) storeDeviceToken(d.deviceToken);
+    else syncDeviceToken();
     storeToken(d.token);
     S.user = d.user;
     return d;
@@ -98,6 +104,7 @@
     var tok = '';
     try { tok = sessionStorage.getItem('hub_t') || ''; } catch (e) { }
     if (!tok) tok = getCookie('enesma_sso') || '';
+    if (!tok) tok = readStore('enesma_sso') || '';
     if (tok) storeToken(tok);
     syncDeviceToken();
     return tok;
