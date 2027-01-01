@@ -2210,7 +2210,7 @@
     if (window.HubCalcs && window.ENESMAMortgage) return Promise.resolve();
     if (calcsPromise) return calcsPromise;
     calcsPromise = loadScript('mortgage-math.js?v=1').then(function () {
-      return loadScript('calculators.js?v=4');
+      return loadScript('calculators.js?v=5');
     }).catch(function (err) {
       calcsPromise = null;
       throw err;
